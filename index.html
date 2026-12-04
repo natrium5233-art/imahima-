@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>今ヒマ？ボード</title>
+  <title>今HIMA？</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -55,13 +55,28 @@
       80% { transform: translate(8px, 6px) rotate(1deg); }
     }
 
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    h1 { font-size: 1.35rem; letter-spacing: 0.04em; text-shadow: 0 2px 10px rgba(255,255,255,0.2); }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    h1 { font-size: 1.3rem; letter-spacing: 0.04em; text-shadow: 0 2px 10px rgba(255,255,255,0.2); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
     .user-badge {
-      font-size: 0.85rem; background: rgba(51, 65, 85, 0.85); padding: 6px 12px;
+      font-size: 0.82rem; background: rgba(51, 65, 85, 0.85); padding: 6px 11px;
       border-radius: 20px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12);
     }
+
+    /* ルーム（合言葉）バー */
+    .room-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(99, 102, 241, 0.4);
+      padding: 8px 12px; border-radius: 12px; margin-bottom: 14px; font-size: 0.85rem;
+    }
+    .room-info { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .room-name-text { font-weight: bold; color: #a5b4fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .room-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .mini-btn:active { transform: scale(0.95); }
 
     /* 絵文字アイコンボタン共通 */
     .icon-btn {
@@ -198,7 +213,7 @@
       border-color: #fcd34d; border-radius: 12px;
     }
     .delete-icon-btn {
-      width: 38px; height: 38px; font-size: 1.1rem;
+      width: 36px; height: 36px; font-size: 1.05rem;
       background: rgba(239, 68, 68, 0.18);
       border-color: rgba(239, 68, 68, 0.4); border-radius: 10px;
     }
@@ -208,12 +223,12 @@
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
       background: #f59e0b; color: #0f172a; padding: 10px 18px; border-radius: 999px;
       font-weight: bold; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-      display: none; z-index: 350; white-space: nowrap;
+      display: none; z-index: 400; white-space: nowrap;
     }
 
     /* モーダル共通 */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 150;
     }
     .modal-backdrop.open { display: flex; }
@@ -224,10 +239,16 @@
     }
     .modal-title { font-size: 1.05rem; font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .modal-input {
-      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569;
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #475569;
       background: #0f172a; color: #fff; font-size: 0.95rem; margin-bottom: 12px;
     }
     .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .primary-btn {
+      width: 100%; padding: 12px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff;
+      font-weight: bold; font-size: 1rem; cursor: pointer;
+    }
+    .primary-btn:active { transform: scale(0.98); }
 
     /* 凸モーダル用 */
     .emoji-picker-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -253,13 +274,10 @@
     }
 
     /* グループチャットモーダル */
-    .chat-box {
-      display: flex; flex-direction: column; height: 78vh; max-height: 620px; padding: 16px;
-    }
+    .chat-box { display: flex; flex-direction: column; height: 78vh; max-height: 620px; padding: 16px; }
     .chat-members-bar {
       font-size: 0.78rem; color: #cbd5e1; background: rgba(15,23,42,0.7);
       padding: 8px 10px; border-radius: 10px; margin-bottom: 10px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .chat-messages {
       flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
@@ -269,10 +287,7 @@
     .msg-row.mine { align-self: flex-end; align-items: flex-end; }
     .msg-row.other { align-self: flex-start; align-items: flex-start; }
     .msg-sender { font-size: 0.72rem; color: var(--sub); margin-bottom: 3px; padding: 0 4px; }
-    .msg-bubble {
-      padding: 9px 13px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4;
-      word-break: break-word;
-    }
+    .msg-bubble { padding: 9px 13px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; word-break: break-word; }
     .msg-row.mine .msg-bubble { background: #3b82f6; color: #fff; border-bottom-right-radius: 4px; }
     .msg-row.other .msg-bubble { background: #334155; color: #f8fafc; border-bottom-left-radius: 4px; }
     .msg-time { font-size: 0.68rem; color: #64748b; margin-top: 2px; padding: 0 4px; }
@@ -332,6 +347,22 @@
   <div id="star-bg"></div>
   <div id="toast"></div>
 
+  <!-- パスワード（合言葉）入室モーダル -->
+  <div class="modal-backdrop" id="room-modal" style="z-index: 250;">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>🔑 合言葉（パスワード）で入室</span>
+        <button class="icon-btn" id="room-modal-close" style="width:34px;height:34px;font-size:1rem;display:none;" onclick="closeRoomModal()">✖️</button>
+      </div>
+      <p style="font-size:0.84rem; color:#cbd5e1; margin-bottom:12px; line-height:1.5;">
+        友達と同じ合言葉を入れると、そのグループ専用のボードに入れます。（新しい合言葉を入れると新しい部屋が作られます）
+      </p>
+      <input type="text" id="room-pass-input" class="modal-input" maxlength="30" placeholder="合言葉を入力（例：サークル2026、ゼミ仲間）" onkeydown="if(event.key==='Enter') enterRoom()">
+      <input type="text" id="room-name-input" class="modal-input" maxlength="15" placeholder="自分の名前（例：たろう）" onkeydown="if(event.key==='Enter') enterRoom()">
+      <button class="primary-btn" onclick="enterRoom()">🚀 この部屋に入る</button>
+    </div>
+  </div>
+
   <!-- 凸受信オーバーレイ -->
   <div id="totsu-overlay" onclick="closeOverlay()">
     <div class="overlay-emoji" id="overlay-emoji">⚡</div>
@@ -388,19 +419,14 @@
           <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeChatModal()" title="閉じる">✖️</button>
         </div>
       </div>
-
       <div class="chat-members-bar">
         <span id="chat-members-text">メンバー：</span>
       </div>
-
-      <!-- メンバー追加パネル -->
       <div class="add-member-panel" id="add-member-panel">
         <div style="font-size:0.8rem; color:#94a3b8;">追加するメンバーを選択：</div>
         <div class="add-member-chips" id="add-member-chips"></div>
       </div>
-
       <div class="chat-messages" id="chat-messages"></div>
-
       <div class="chat-input-row">
         <input type="text" id="chat-msg-input" maxlength="200" placeholder="メッセージを入力..." onkeydown="if(event.key==='Enter') sendChatMessage()">
         <button class="icon-btn send-emoji-btn" style="width:48px;height:42px;font-size:1.3rem;" onclick="sendChatMessage()" title="送信">🚀</button>
@@ -410,12 +436,24 @@
 
   <div class="app-container">
     <header>
-      <h1>✨ 今ＨＩＭＡ❓</h1>
+      <h1>✨ 今HIMA❓</h1>
       <div class="header-actions">
         <div class="user-badge" id="my-name-badge" onclick="changeName()">👤 名前設定</div>
         <button class="icon-btn delete-icon-btn" onclick="deleteMember(myName)" title="自分のデータを削除">🗑️</button>
       </div>
     </header>
+
+    <!-- 現在の合言葉（ルーム）表示＆切替・共有バー -->
+    <div class="room-bar">
+      <div class="room-info">
+        <span>🔑</span>
+        <span class="room-name-text" id="current-room-label">未入室</span>
+      </div>
+      <div class="room-btns">
+        <button class="mini-btn" onclick="shareRoomLink()">🔗 招待</button>
+        <button class="mini-btn" onclick="openRoomModal(true)">🔄 切替</button>
+      </div>
+    </div>
 
     <!-- 暇人マッチング＆ガチャ -->
     <div id="match-banner">
@@ -435,7 +473,7 @@
         <input type="text" id="memo-input" maxlength="20" placeholder="ひとことメモ（例：学食、通話OK、金欠）">
       </div>
       <div class="color-row">
-        <span class="color-label"> 自分のバーの色</span>
+        <span class="color-label">🎨 自分のバーの色</span>
         <div class="color-presets">
           <button class="color-dot" style="background:#10b981;" onclick="setMyColor('#10b981')" title="エメラルド"></button>
           <button class="color-dot" style="background:#38bdf8;" onclick="setMyColor('#38bdf8')" title="スカイブルー"></button>
@@ -493,6 +531,7 @@
 
     const TOTSU_EMOJIS = ['⚡', '🔥', '🍻', '🍜', '🎮', '👀', '🚨', '💥', '🙏', '🎉'];
 
+    let currentRoom = '';
     let myName = localStorage.getItem('hima_my_name') || '';
     let myColor = localStorage.getItem('hima_my_color') || '#10b981';
     let allMembersData = [];
@@ -502,14 +541,12 @@
     let selectedImageDataUrl = '';
     let overlayTimer = null;
     let gachaTimer = null;
-    let channel;
+    let channel = null;
     let currentFreeMembers = [];
     let lastGachaResult = '';
     let activeGroupId = null;
 
-    // ==========================================
     // 背景：4種類のメタリックな星
-    // ==========================================
     function renderMetallicStars() {
       const container = document.getElementById('star-bg');
       const starSVGs = [
@@ -555,15 +592,84 @@
       }
     }
 
+    // 初期化（URLパラメータ ?room=〇〇 または保存済み合言葉を確認）
     async function init() {
       renderMetallicStars();
       renderEmojiPicker();
       document.getElementById('my-color-picker').value = myColor;
-      if (!myName) changeName();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      const savedRoom = localStorage.getItem('hima_room_id') || '';
+
+      currentRoom = (urlRoom || savedRoom).trim();
+
+      if (!currentRoom || !myName) {
+        openRoomModal(false);
+      } else {
+        await startRoomSession();
+      }
+    }
+
+    // 合言葉モーダルを開く
+    function openRoomModal(canClose) {
+      document.getElementById('room-pass-input').value = currentRoom;
+      document.getElementById('room-name-input').value = myName;
+      document.getElementById('room-modal-close').style.display = canClose ? 'inline-flex' : 'none';
+      document.getElementById('room-modal').classList.add('open');
+    }
+
+    function closeRoomModal() {
+      document.getElementById('room-modal').classList.remove('open');
+    }
+
+    // 合言葉で入室
+    async function enterRoom() {
+      const pass = document.getElementById('room-pass-input').value.trim();
+      const name = document.getElementById('room-name-input').value.trim();
+
+      if (!pass) {
+        showToast('合言葉（パスワード）を入力してください');
+        return;
+      }
+      if (!name) {
+        showToast('自分の名前を入力してください');
+        return;
+      }
+
+      currentRoom = pass;
+      myName = name;
+      localStorage.setItem('hima_room_id', currentRoom);
+      localStorage.setItem('hima_my_name', myName);
+
+      // URLの ?room= も更新（共有しやすくする）
+      const newUrl = `${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      history.replaceState(null, '', newUrl);
+
+      closeRoomModal();
+      closeChatModal();
+      await startRoomSession();
+      showToast(`🔑 「${currentRoom}」に入室しました！`);
+    }
+
+    async function startRoomSession() {
+      document.getElementById('current-room-label').textContent = currentRoom;
       updateBadge();
       await fetchMembers();
       await fetchGroups();
       subscribeRealtime();
+    }
+
+    // 合言葉付き招待リンクをコピー
+    async function shareRoomLink() {
+      const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      const text = `✨「今HIMA❓」に招待されました\n🔑 合言葉：${currentRoom}\n${inviteUrl}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('🔗 合言葉と招待URLをコピーしました！');
+      } catch {
+        prompt('以下をコピーして友達に送ってください', text);
+      }
     }
 
     function changeName() {
@@ -586,13 +692,14 @@
       localStorage.setItem('hima_my_color', color);
       document.getElementById('my-color-picker').value = color;
 
-      if (!myName) return;
+      if (!myName || !currentRoom) return;
       const { error } = await db
         .from('members')
         .update({ color: myColor })
+        .eq('room_id', currentRoom)
         .eq('name', myName);
 
-      if (!error) showToast('🎨 バーの色を変更しました');
+      if (!error) showToast(' バーの色を変更しました');
     }
 
     function getEffectiveStatus(member) {
@@ -602,11 +709,13 @@
       return member.status;
     }
 
-    // メンバー一覧を取得して描画
+    // メンバー一覧を取得（現在の合言葉のみ）
     async function fetchMembers() {
+      if (!currentRoom) return;
       const { data, error } = await db
         .from('members')
         .select('*')
+        .eq('room_id', currentRoom)
         .order('updated_at', { ascending: false });
 
       if (error) {
@@ -619,7 +728,7 @@
       listEl.innerHTML = '';
 
       if (data.length === 0) {
-        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">まだ誰もいません。上の絵文字ボタンを押してみよう！</div>';
+        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">この部屋にはまだ誰もいません。上の絵文字ボタンを押してみよう！</div>';
       }
 
       currentFreeMembers = [];
@@ -680,21 +789,19 @@
     }
 
     async function updateStatus(newStatus) {
-      if (!myName) {
-        changeName();
-        if (!myName) return;
-      }
+      if (!currentRoom || !myName) return openRoomModal(false);
       const memo = document.getElementById('memo-input').value.trim();
 
       const { error } = await db
         .from('members')
         .upsert({
+          room_id: currentRoom,
           name: myName,
           status: newStatus,
           memo: memo,
           color: myColor,
           updated_at: new Date().toISOString()
-        }, { onConflict: 'name' });
+        }, { onConflict: 'room_id,name' });
 
       if (error) alert('更新に失敗しました: ' + error.message);
     }
@@ -704,9 +811,14 @@
         showToast('自分のデータ以外は削除できません');
         return;
       }
-      if (!confirm(`「${targetName}」をボードから削除しますか？`)) return;
+      if (!confirm(`「${targetName}」をこの部屋から削除しますか？`)) return;
 
-      const { error } = await db.from('members').delete().eq('name', targetName);
+      const { error } = await db
+        .from('members')
+        .delete()
+        .eq('room_id', currentRoom)
+        .eq('name', targetName);
+
       if (error) {
         alert('削除に失敗しました: ' + error.message);
       } else {
@@ -715,13 +827,13 @@
       }
     }
 
-    // ==========================================
-    // 同じ状況のメンバーだけのメッセージグループ
-    // ==========================================
+    // 同じ状況のメッセージグループ（現在の合言葉のみ）
     async function fetchGroups() {
+      if (!currentRoom) return;
       const { data, error } = await db
         .from('chat_groups')
         .select('*')
+        .eq('room_id', currentRoom)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -729,7 +841,6 @@
         return;
       }
 
-      // 自分がメンバーに含まれているグループだけ表示
       myGroupsData = data.filter(g => Array.isArray(g.members) && g.members.includes(myName));
 
       const listEl = document.getElementById('group-list');
@@ -754,14 +865,10 @@
         listEl.appendChild(item);
       });
 
-      // チャット画面を開いている最中ならメンバー表示を更新
       if (activeGroupId) {
         const current = myGroupsData.find(g => g.id === activeGroupId);
-        if (current) {
-          updateChatHeader(current);
-        } else {
-          closeChatModal();
-        }
+        if (current) updateChatHeader(current);
+        else closeChatModal();
       }
     }
 
@@ -769,7 +876,7 @@
     let pendingGroupMembers = [];
 
     function openCreateGroupModal() {
-      if (!myName) return changeName();
+      if (!myName) return openRoomModal(false);
       const me = allMembersData.find(m => m.name === myName);
       if (!me) {
         showToast('先に自分のステータスを押してください！');
@@ -799,6 +906,7 @@
       const { data, error } = await db
         .from('chat_groups')
         .insert({
+          room_id: currentRoom,
           name: name,
           status: pendingGroupStatus,
           members: pendingGroupMembers,
@@ -839,7 +947,6 @@
       document.getElementById('chat-modal').classList.remove('open');
     }
 
-    // メンバーを後から追加するパネル
     function toggleAddMemberPanel() {
       const panel = document.getElementById('add-member-panel');
       if (panel.style.display === 'block') {
@@ -885,7 +992,6 @@
         return;
       }
 
-      // システム通知風にメッセージを1件追加
       await db.from('chat_messages').insert({
         group_id: groupId,
         sender: 'システム',
@@ -964,9 +1070,7 @@
       if (error) alert('送信に失敗しました: ' + error.message);
     }
 
-    // ==========================================
-    // 凸る機能（メッセージ・絵文字・画像添付）
-    // ==========================================
+    // 凸る機能
     function renderEmojiPicker() {
       const row = document.getElementById('emoji-picker-row');
       row.innerHTML = '';
@@ -984,7 +1088,7 @@
     }
 
     function openTotsuModal(targetName) {
-      if (!myName) return changeName();
+      if (!myName) return openRoomModal(false);
       currentTotsuTarget = targetName;
       document.getElementById('totsu-modal-target').textContent = `⚡ ${targetName} に凸る`;
       document.getElementById('totsu-msg-input').value = '';
@@ -1082,11 +1186,12 @@
       document.getElementById('totsu-overlay').classList.remove('show');
     }
 
-    // ==========================================
-    // リアルタイム同期（メンバー + グループ + チャット + 凸 + ガチャ）
-    // ==========================================
+    // リアルタイム同期（合言葉ごとにチャンネルを完全分離）
     function subscribeRealtime() {
-      channel = db.channel('hima-room')
+      if (channel) {
+        db.removeChannel(channel);
+      }
+      channel = db.channel(`hima-room-${currentRoom}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => {
           fetchMembers();
         })
@@ -1107,7 +1212,7 @@
         .subscribe();
     }
 
-    // ガチャを回して全員に結果を共有
+    // ガチャを回して同じ部屋の全員に同期
     async function spinGacha() {
       const finalPick = GACHA_ITEMS[Math.floor(Math.random() * GACHA_ITEMS.length)];
       const spinner = myName || '誰か';
@@ -1140,7 +1245,8 @@
 
     function buildShareText() {
       const members = currentFreeMembers.join('・');
-      return `🔥 暇人マッチング成立！\nメンバー：${members}\n🎲 ルーレット結果：${lastGachaResult}\n${location.href}`;
+      const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      return `🔥 暇人マッチング成立！（部屋：${currentRoom}）\nメンバー：${members}\n🎲 ルーレット結果：${lastGachaResult}\n${inviteUrl}`;
     }
 
     async function copyMatchResult() {
