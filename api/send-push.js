@@ -8,8 +8,8 @@ webpush.setVapidDetails(
 );
 
 const supabase = createClient(
-  process.env.SUPABASE_URL || 'https://loazglzvodwnkvwiyebj.supabase.co',
-  process.env.SUPABASE_KEY || 'sb_publishable_w-_nCX5RTcnV3DHAMJD0rg_7cXSt9uN'
+  'https://loazglzvodwnkvwiyebj.supabase.co',
+  'sb_publishable_w-_nCX5RTcnV3DHAMJD0rg_7cXSt9uN'
 );
 
 const FREE_COOLDOWN_MS = 30 * 60 * 1000; // ヒマ通知の連打防止（30分）
