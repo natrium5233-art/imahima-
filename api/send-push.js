@@ -29,8 +29,7 @@ module.exports = async (req, res) => {
       .from('push_subscriptions')
       .select('*')
       .eq('room_id', room_id)
-      .eq('is_active', false); // アプリを閉じている端末にだけ送る
-
+    
     if (type === 'totsu') {
       if (!to) return res.status(400).json({ error: 'Missing target' });
       query = query.eq('user_name', to).eq('notify_totsu', true);
@@ -83,15 +82,24 @@ module.exports = async (req, res) => {
     } else {
       return res.status(400).json({ error: 'Invalid type' });
     }
-
+    
     const { data: subs, error } = await query;
     if (error) throw error;
-    if (!subs || subs.length === 0) {
+
+    // 閉じている端末（is_activeがfalse）または、1分以上反応がない端末にだけ送る
+    const ACTIVE_TIMEOUT_MS = 60 * 1000;
+    const targetSubs = (subs || []).filter((sub) => {
+      if (!sub.is_active) return true;
+      const lastUpdate = new Date(sub.updated_at || 0).getTime();
+      return Date.now() - lastUpdate > ACTIVE_TIMEOUT_MS;
+    });
+
+    if (targetSubs.length === 0) {
       return res.status(200).json({ sent: 0 });
     }
 
     const results = await Promise.allSettled(
-      subs.map(async (sub) => {
+      targetSubs.map(async (sub) => {
         try {
           await webpush.sendNotification(sub.subscription, JSON.stringify(payload));
         } catch (err) {
