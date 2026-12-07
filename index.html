@@ -812,11 +812,23 @@
       } catch (e) {}
     }
     // アプリを開いている間は is_active = true、閉じたら false をSupabaseに送る
-    async function setAppActiveState(isActive) {
+   // アプリの開閉状態を送信（keepalive: true でiPhoneで閉じた瞬間も通信を完了させる）
+    function setAppActiveState(isActive) {
       if (!currentEndpoint) return;
-      await db.from('push_subscriptions')
-        .update({ is_active: isActive, updated_at: new Date().toISOString() })
-        .eq('endpoint', currentEndpoint);
+      const url = `${SUPABASE_URL}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(currentEndpoint)}`;
+      fetch(url, {
+        method: 'PATCH',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
+        },
+        body: JSON.stringify({
+          is_active: isActive,
+          updated_at: new Date().toISOString()
+        })
+      }).catch(() => {});
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -824,6 +836,10 @@
     });
     window.addEventListener('pagehide', () => setAppActiveState(false));
 
+    // アプリを開いている間は30秒ごとに生存信号を送る
+    setInterval(() => {
+      if (document.visibilityState === 'visible') setAppActiveState(true);
+    }, 30000);
     async function loadNotifyPrefs(endpoint) {
       const { data } = await db.from('push_subscriptions').select('*').eq('endpoint', endpoint).single();
       if (data) {
