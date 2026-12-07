@@ -25,9 +25,11 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    let query = supabase.from('push_subscriptions').select('*').eq('room_id', room_id);
-    let payload = null;
-    const roomUrl = `/?room=${encodeURIComponent(room_id)}`;
+    let query = supabase
+      .from('push_subscriptions')
+      .select('*')
+      .eq('room_id', room_id)
+      .eq('is_active', false); // アプリを閉じている端末にだけ送る
 
     if (type === 'totsu') {
       if (!to) return res.status(400).json({ error: 'Missing target' });
