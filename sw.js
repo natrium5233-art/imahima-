@@ -1,4 +1,3 @@
-// 新しい sw.js を即座に有効化する
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -16,20 +15,10 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      // アプリ画面が開かれて見えている（またはフォーカスされている）状態なら通知を出さない
-      const isAppVisible = windowClients.some(
-        (client) =>
-          client.url.startsWith(self.location.origin) &&
-          (client.visibilityState === 'visible' || client.focused)
-      );
-      if (isAppVisible) return;
-
-      return self.registration.showNotification(data.title, {
-        body: data.body,
-        data: { url: data.url || '/' },
-        vibrate: [200, 100, 200]
-      });
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      data: { url: data.url || '/' },
+      vibrate: [200, 100, 200]
     })
   );
 });
