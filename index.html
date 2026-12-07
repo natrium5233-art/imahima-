@@ -701,6 +701,7 @@
       await fetchGroups();
       subscribeRealtime();
       syncExistingSubscription();
+      
     }
 
     // ==========================================
@@ -784,6 +785,7 @@
           notify_totsu: document.getElementById('toggle-totsu').checked,
           notify_free: document.getElementById('toggle-free').checked,
           notify_message: document.getElementById('toggle-message').checked,
+          is_active: true,
           updated_at: new Date().toISOString()
         }, { onConflict: 'endpoint' });
 
@@ -803,12 +805,24 @@
         const sub = await reg.pushManager.getSubscription();
         if (sub && currentRoom && myName) {
           currentEndpoint = sub.endpoint;
-          await db.from('push_subscriptions')
-            .update({ room_id: currentRoom, user_name: myName, updated_at: new Date().toISOString() })
+         await db.from('push_subscriptions')
+            .update({ room_id: currentRoom, user_name: myName, is_active: true, updated_at: new Date().toISOString() })
             .eq('endpoint', sub.endpoint);
         }
       } catch (e) {}
     }
+    // アプリを開いている間は is_active = true、閉じたら false をSupabaseに送る
+    async function setAppActiveState(isActive) {
+      if (!currentEndpoint) return;
+      await db.from('push_subscriptions')
+        .update({ is_active: isActive, updated_at: new Date().toISOString() })
+        .eq('endpoint', currentEndpoint);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      setAppActiveState(document.visibilityState === 'visible');
+    });
+    window.addEventListener('pagehide', () => setAppActiveState(false));
 
     async function loadNotifyPrefs(endpoint) {
       const { data } = await db.from('push_subscriptions').select('*').eq('endpoint', endpoint).single();
