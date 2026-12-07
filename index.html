@@ -1,1841 +1,1314 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>今HIMA❓</title>
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#070b19">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="今ヒマ？">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        :root {
-            --bg: #070b19;
-            --card: rgba(24, 34, 58, 0.86);
-            --text: #f8fafc;
-            --sub: #94a3b8;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
-
-        body {
-            background: radial-gradient(circle at top, #131c36 0%, #070b19 70%, #03050c 100%);
-            color: var(--text);
-            padding: 16px;
-            max-width: 600px;
-            margin: 0 auto;
-            min-height: 100vh;
-            position: relative;
-            overflow-x: hidden;
-        }
-
-        /* 背景のメタリックな星レイヤー */
-        #star-bg {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            overflow: hidden;
-        }
-
-        .metal-star {
-            position: absolute;
-            opacity: 0.7;
-            animation: starTwinkle var(--dur, 4s) ease-in-out infinite alternate;
-            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
-        }
-
-        @keyframes starTwinkle {
-            0% {
-                transform: scale(0.8) rotate(var(--rot, 0deg));
-                opacity: 0.35;
-            }
-
-            100% {
-                transform: scale(1.18) rotate(calc(var(--rot, 0deg) + 18deg));
-                opacity: 0.95;
-            }
-        }
-
-        .app-container {
-            position: relative;
-            z-index: 1;
-        }
-
-        /* 画面揺れ（凸られた時） */
-        body.screen-shake {
-            animation: hardShake 0.45s ease-in-out 2;
-        }
-
-        @keyframes hardShake {
-            0%, 100% {
-                transform: translate(0, 0);
-            }
-
-            20% {
-                transform: translate(-10px, 8px) rotate(-1deg);
-            }
-
-            40% {
-                transform: translate(10px, -8px) rotate(1deg);
-            }
-
-            60% {
-                transform: translate(-8px, -6px) rotate(-1deg);
-            }
-
-            80% {
-                transform: translate(8px, 6px) rotate(1deg);
-            }
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        h1 {
-            font-size: 1.3rem;
-            letter-spacing: 0.04em;
-            text-shadow: 0 2px 10px rgba(255,255,255,0.2);
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .user-badge {
-            font-size: 0.82rem;
-            background: rgba(51, 65, 85, 0.85);
-            padding: 6px 11px;
-            border-radius: 20px;
-            cursor: pointer;
-            border: 1px solid rgba(255,255,255,0.12);
-        }
-
-        /* ルーム（合言葉）バー */
-        .room-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid rgba(99, 102, 241, 0.4);
-            padding: 8px 12px;
-            border-radius: 12px;
-            margin-bottom: 14px;
-            font-size: 0.85rem;
-        }
-
-        .room-info {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .room-name-text {
-            font-weight: bold;
-            color: #a5b4fc;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .room-btns {
-            display: flex;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-
-        .mini-btn {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.18);
-            color: #fff;
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 0.78rem;
-            cursor: pointer;
-        }
-
-            .mini-btn:active {
-                transform: scale(0.95);
-            }
-
-        /* 絵文字アイコンボタン共通 */
-        .icon-btn {
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 14px;
-            color: #fff;
-        }
-
-            .icon-btn:active {
-                transform: scale(0.9);
-            }
-
-        /* 暇人マッチングバナー */
-        #match-banner {
-            display: none;
-            background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
-            background-size: 200% 200%;
-            animation: gradientMove 2s ease infinite;
-            padding: 16px;
-            border-radius: 16px;
-            margin-bottom: 16px;
-            text-align: center;
-            box-shadow: 0 0 22px rgba(236, 72, 153, 0.55);
-        }
-
-        @keyframes gradientMove {
-            0% {
-                background-position: 0% 50%;
-            }
-
-            50% {
-                background-position: 100% 50%;
-            }
-
-            100% {
-                background-position: 0% 50%;
-            }
-        }
-
-        #match-banner h2 {
-            font-size: 1.05rem;
-            margin-bottom: 6px;
-        }
-
-        .gacha-btn {
-            background: #fff;
-            color: #0f172a;
-            border: none;
-            width: 58px;
-            height: 58px;
-            border-radius: 50%;
-            font-size: 1.9rem;
-            cursor: pointer;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
-        }
-
-            .gacha-btn:active {
-                transform: scale(0.92);
-            }
-
-        #gacha-result {
-            margin-top: 10px;
-            font-size: 1.15rem;
-            font-weight: bold;
-            min-height: 1.5em;
-        }
-
-        /* 自分の操作パネル */
-        .control-panel {
-            background: var(--card);
-            backdrop-filter: blur(8px);
-            padding: 16px;
-            border-radius: 16px;
-            margin-bottom: 16px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .memo-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
-            align-items: center;
-        }
-
-            .memo-row input[type="text"] {
-                flex: 1;
-                padding: 10px 12px;
-                border-radius: 10px;
-                border: 1px solid #475569;
-                background: rgba(15, 23, 42, 0.9);
-                color: #fff;
-                font-size: 0.95rem;
-            }
-
-        .color-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 14px;
-            flex-wrap: wrap;
-        }
-
-        .color-label {
-            font-size: 0.8rem;
-            color: var(--sub);
-        }
-
-        .color-presets {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .color-dot {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.4);
-            cursor: pointer;
-            transition: transform 0.15s;
-        }
-
-            .color-dot:hover {
-                transform: scale(1.15);
-            }
-
-        #my-color-picker {
-            width: 30px;
-            height: 30px;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .status-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-        }
-
-        .status-emoji-btn {
-            height: 58px;
-            font-size: 1.9rem;
-            border-radius: 14px;
-            background: rgba(15, 23, 42, 0.75);
-            border: 2px solid rgba(255,255,255,0.12);
-        }
-
-            .status-emoji-btn:hover {
-                background: rgba(255,255,255,0.14);
-            }
-
-        /* メッセージグループセクション */
-        .group-section {
-            background: var(--card);
-            backdrop-filter: blur(8px);
-            padding: 14px 16px;
-            border-radius: 16px;
-            margin-bottom: 18px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .section-title {
-            font-size: 0.95rem;
-            font-weight: bold;
-            color: #e2e8f0;
-        }
-
-        .create-group-btn {
-            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-            border: none;
-            color: #fff;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-            .create-group-btn:active {
-                transform: scale(0.95);
-            }
-
-        .group-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .group-item {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(255,255,255,0.1);
-            padding: 10px 12px;
-            border-radius: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            transition: background 0.15s;
-        }
-
-            .group-item:hover {
-                background: rgba(30, 41, 59, 0.95);
-            }
-
-        .group-item-name {
-            font-weight: bold;
-            font-size: 0.95rem;
-            margin-bottom: 2px;
-        }
-
-        .group-item-members {
-            font-size: 0.78rem;
-            color: var(--sub);
-        }
-
-        /* メンバー一覧 */
-        .member-list {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .card {
-            --user-color: #10b981;
-            background: var(--card);
-            backdrop-filter: blur(8px);
-            padding: 14px 16px;
-            border-radius: 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            border: 1px solid rgba(255,255,255,0.1);
-            border-left: 7px solid var(--user-color);
-            transition: all 0.2s;
-        }
-
-        .card-info {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            min-width: 0;
-        }
-
-        .card-name {
-            font-weight: bold;
-            font-size: 1.05rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .card-memo {
-            font-size: 0.85rem;
-            color: #cbd5e1;
-            word-break: break-word;
-        }
-
-        .card-time {
-            font-size: 0.75rem;
-            color: #64748b;
-        }
-
-        .card-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-
-        .card.status-free {
-            background: rgba(30, 41, 59, 0.95);
-        }
-
-        .card.status-busy {
-            background: linear-gradient(135deg, rgba(69, 10, 10, 0.9), rgba(127, 29, 29, 0.85));
-            animation: slightShake 0.3s infinite;
-        }
-
-        @keyframes slightShake {
-            0%, 100% {
-                transform: translate(0, 0);
-            }
-
-            25% {
-                transform: translate(-1.5px, 1px);
-            }
-
-            75% {
-                transform: translate(1.5px, -1px);
-            }
-        }
-
-        .card.status-offline {
-            opacity: 0.5;
-            border-left-color: #475569;
-        }
-
-        .totsu-icon-btn {
-            width: 44px;
-            height: 44px;
-            font-size: 1.4rem;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            border-color: #fcd34d;
-            border-radius: 12px;
-        }
-
-        .delete-icon-btn {
-            width: 36px;
-            height: 36px;
-            font-size: 1.05rem;
-            background: rgba(239, 68, 68, 0.18);
-            border-color: rgba(239, 68, 68, 0.4);
-            border-radius: 10px;
-        }
-
-        .notify-icon-btn {
-            width: 36px;
-            height: 36px;
-            font-size: 1.05rem;
-            background: rgba(99, 102, 241, 0.25);
-            border-color: rgba(129, 140, 248, 0.5);
-            border-radius: 10px;
-        }
-
-        /* トースト通知 */
-        #toast {
-            position: fixed;
-            top: 18px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #f59e0b;
-            color: #0f172a;
-            padding: 10px 18px;
-            border-radius: 999px;
-            font-weight: bold;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-            display: none;
-            z-index: 400;
-            white-space: nowrap;
-        }
-
-        /* モーダル共通 */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.78);
-            backdrop-filter: blur(6px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            z-index: 150;
-        }
-
-            .modal-backdrop.open {
-                display: flex;
-            }
-
-        .modal-box {
-            background: #1e293b;
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 18px;
-            padding: 20px;
-            width: 100%;
-            max-width: 440px;
-            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        .modal-title {
-            font-size: 1.05rem;
-            font-weight: bold;
-            margin-bottom: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .modal-input {
-            width: 100%;
-            padding: 11px 12px;
-            border-radius: 10px;
-            border: 1px solid #475569;
-            background: #0f172a;
-            color: #fff;
-            font-size: 0.95rem;
-            margin-bottom: 12px;
-        }
-
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 8px;
-        }
-
-        .primary-btn {
-            width: 100%;
-            padding: 12px;
-            border-radius: 12px;
-            border: none;
-            background: linear-gradient(135deg, #6366f1, #ec4899);
-            color: #fff;
-            font-weight: bold;
-            font-size: 0.95rem;
-            cursor: pointer;
-        }
-
-            .primary-btn:active {
-                transform: scale(0.98);
-            }
-
-        /* 通知設定モーダル用 */
-        .guide-box {
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 12px;
-            padding: 12px;
-            margin-bottom: 14px;
-            font-size: 0.84rem;
-            line-height: 1.6;
-            color: #cbd5e1;
-        }
-
-            .guide-box strong {
-                color: #fcd34d;
-            }
-
-        .toggle-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 12px;
-        }
-
-        .toggle-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(15, 23, 42, 0.7);
-            padding: 10px 12px;
-            border-radius: 10px;
-            font-size: 0.9rem;
-        }
-
-            .toggle-row input[type="checkbox"] {
-                width: 20px;
-                height: 20px;
-                accent-color: #6366f1;
-                cursor: pointer;
-            }
-
-        /* 凸モーダル用 */
-        .emoji-picker-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 12px;
-        }
-
-        .emoji-pick {
-            width: 40px;
-            height: 40px;
-            font-size: 1.35rem;
-            border-radius: 10px;
-            background: #0f172a;
-            border: 2px solid transparent;
-            cursor: pointer;
-        }
-
-            .emoji-pick.selected {
-                border-color: #f59e0b;
-                background: rgba(245, 158, 11, 0.2);
-                transform: scale(1.08);
-            }
-
-        .file-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .file-label {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 44px;
-            height: 44px;
-            font-size: 1.4rem;
-            border-radius: 12px;
-            background: #334155;
-            cursor: pointer;
-        }
-
-        #totsu-image-input {
-            display: none;
-        }
-
-        #totsu-preview {
-            max-height: 110px;
-            max-width: 180px;
-            border-radius: 10px;
-            display: none;
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-
-        .send-emoji-btn {
-            width: 56px;
-            height: 46px;
-            font-size: 1.5rem;
-            background: linear-gradient(135deg, #f59e0b, #ec4899);
-            border: none;
-            border-radius: 12px;
-        }
-
-        /* グループチャットモーダル */
-        .chat-box {
-            display: flex;
-            flex-direction: column;
-            height: 78vh;
-            max-height: 620px;
-            padding: 16px;
-        }
-
-        .chat-members-bar {
-            font-size: 0.78rem;
-            color: #cbd5e1;
-            background: rgba(15,23,42,0.7);
-            padding: 8px 10px;
-            border-radius: 10px;
-            margin-bottom: 10px;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding: 6px 4px;
-            margin-bottom: 10px;
-        }
-
-        .msg-row {
-            display: flex;
-            flex-direction: column;
-            max-width: 82%;
-        }
-
-            .msg-row.mine {
-                align-self: flex-end;
-                align-items: flex-end;
-            }
-
-            .msg-row.other {
-                align-self: flex-start;
-                align-items: flex-start;
-            }
-
-        .msg-sender {
-            font-size: 0.72rem;
-            color: var(--sub);
-            margin-bottom: 3px;
-            padding: 0 4px;
-        }
-
-        .msg-bubble {
-            padding: 9px 13px;
-            border-radius: 14px;
-            font-size: 0.92rem;
-            line-height: 1.4;
-            word-break: break-word;
-        }
-
-        .msg-row.mine .msg-bubble {
-            background: #3b82f6;
-            color: #fff;
-            border-bottom-right-radius: 4px;
-        }
-
-        .msg-row.other .msg-bubble {
-            background: #334155;
-            color: #f8fafc;
-            border-bottom-left-radius: 4px;
-        }
-
-        .msg-time {
-            font-size: 0.68rem;
-            color: #64748b;
-            margin-top: 2px;
-            padding: 0 4px;
-        }
-
-        .chat-input-row {
-            display: flex;
-            gap: 8px;
-        }
-
-            .chat-input-row input {
-                flex: 1;
-                padding: 10px 12px;
-                border-radius: 12px;
-                border: 1px solid #475569;
-                background: #0f172a;
-                color: #fff;
-                font-size: 0.95rem;
-            }
-
-        .add-member-panel {
-            display: none;
-            background: #0f172a;
-            border: 1px solid #334155;
-            border-radius: 12px;
-            padding: 10px;
-            margin-bottom: 10px;
-        }
-
-        .add-member-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 6px;
-        }
-
-        .member-chip {
-            background: #334155;
-            color: #fff;
-            border: none;
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            cursor: pointer;
-        }
-
-            .member-chip:hover {
-                background: #3b82f6;
-            }
-
-        /* 凸受信オーバーレイ */
-        #totsu-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(7, 11, 25, 0.88);
-            backdrop-filter: blur(6px);
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 24px;
-            z-index: 300;
-            cursor: pointer;
-            animation: fadeInOverlay 0.2s ease-out;
-        }
-
-            #totsu-overlay.show {
-                display: flex;
-            }
-
-        @keyframes fadeInOverlay {
-            from {
-                opacity: 0;
-                transform: scale(0.92);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-
-        .overlay-emoji {
-            font-size: 6.5rem;
-            line-height: 1.1;
-            margin-bottom: 12px;
-            animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite alternate;
-            filter: drop-shadow(0 0 24px rgba(245, 158, 11, 0.7));
-        }
-
-        @keyframes popBounce {
-            from {
-                transform: scale(0.9) rotate(-6deg);
-            }
-
-            to {
-                transform: scale(1.15) rotate(6deg);
-            }
-        }
-
-        .overlay-names {
-            font-size: 1.15rem;
-            font-weight: bold;
-            color: #fcd34d;
-            margin-bottom: 8px;
-        }
-
-        .overlay-msg {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #fff;
-            max-width: 90%;
-            word-break: break-word;
-            margin-bottom: 16px;
-            text-shadow: 0 2px 12px rgba(0,0,0,0.8);
-        }
-
-        .overlay-img {
-            max-width: 85vw;
-            max-height: 42vh;
-            border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.7);
-            border: 2px solid rgba(255,255,255,0.25);
-            display: none;
-            margin-bottom: 14px;
-        }
-
-        .overlay-hint {
-            font-size: 0.8rem;
-            color: #94a3b8;
-            margin-top: 8px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今HIMA❓</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#070b19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="今ヒマ？">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070b19;
+      --card: rgba(24, 34, 58, 0.86);
+      --text: #f8fafc;
+      --sub: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #131c36 0%, #070b19 70%, #03050c 100%);
+      color: var(--text);
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 背景のメタリックな星レイヤー */
+    #star-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .metal-star {
+      position: absolute; opacity: 0.7;
+      animation: starTwinkle var(--dur, 4s) ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+    }
+    @keyframes starTwinkle {
+      0% { transform: scale(0.8) rotate(var(--rot, 0deg)); opacity: 0.35; }
+      100% { transform: scale(1.18) rotate(calc(var(--rot, 0deg) + 18deg)); opacity: 0.95; }
+    }
+
+    .app-container { position: relative; z-index: 1; }
+
+    /* 画面揺れ（凸られた時） */
+    body.screen-shake { animation: hardShake 0.45s ease-in-out 2; }
+    @keyframes hardShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-10px, 8px) rotate(-1deg); }
+      40% { transform: translate(10px, -8px) rotate(1deg); }
+      60% { transform: translate(-8px, -6px) rotate(-1deg); }
+      80% { transform: translate(8px, 6px) rotate(1deg); }
+    }
+
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+    h1 { font-size: 1.3rem; letter-spacing: 0.04em; text-shadow: 0 2px 10px rgba(255,255,255,0.2); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .user-badge {
+      font-size: 0.82rem; background: rgba(51, 65, 85, 0.85); padding: 6px 11px;
+      border-radius: 20px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* ルーム（合言葉）バー */
+    .room-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(99, 102, 241, 0.4);
+      padding: 8px 12px; border-radius: 12px; margin-bottom: 14px; font-size: 0.85rem;
+    }
+    .room-info { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .room-name-text { font-weight: bold; color: #a5b4fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .room-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
+    }
+    .mini-btn:active { transform: scale(0.95); }
+
+    /* 保存済みルーム一覧 */
+    .saved-rooms-section {
+      margin-bottom: 16px; padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .saved-rooms-label { font-size: 0.8rem; color: #94a3b8; margin-bottom: 8px; }
+    .saved-rooms-list { display: flex; flex-direction: column; gap: 7px; max-height: 200px; overflow-y: auto; }
+    .saved-room-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.12);
+      padding: 8px 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s;
+    }
+    .saved-room-item:hover { background: rgba(30, 41, 59, 0.95); }
+    .saved-room-item.active { border-color: #6366f1; background: rgba(99, 102, 241, 0.18); }
+    .saved-room-name { font-size: 0.9rem; font-weight: bold; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .current-tag { font-size: 0.68rem; background: #6366f1; color: #fff; padding: 2px 6px; border-radius: 999px; font-weight: normal; }
+
+    /* 絵文字アイコンボタン共通 */
+    .icon-btn {
+      border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      color: #fff;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* 暇人マッチングバナー */
+    #match-banner {
+      display: none;
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+      background-size: 200% 200%;
+      animation: gradientMove 2s ease infinite;
+      padding: 16px; border-radius: 16px; margin-bottom: 16px; text-align: center;
+      box-shadow: 0 0 22px rgba(236, 72, 153, 0.55);
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    #match-banner h2 { font-size: 1.05rem; margin-bottom: 6px; }
+    .gacha-btn {
+      background: #fff; color: #0f172a; border: none; width: 58px; height: 58px;
+      border-radius: 50%; font-size: 1.9rem; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .gacha-btn:active { transform: scale(0.92); }
+    #gacha-result { margin-top: 10px; font-size: 1.15rem; font-weight: bold; min-height: 1.5em; }
+
+    /* 自分の操作パネル */
+    .control-panel {
+      background: var(--card); backdrop-filter: blur(8px);
+      padding: 16px; border-radius: 16px; margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .memo-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .memo-row input[type="text"] {
+      flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569;
+      background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 0.95rem;
+    }
+    .color-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .color-label { font-size: 0.8rem; color: var(--sub); }
+    .color-presets { display: flex; align-items: center; gap: 8px; }
+    .color-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); cursor: pointer; transition: transform 0.15s; }
+    .color-dot:hover { transform: scale(1.15); }
+    #my-color-picker { width: 30px; height: 30px; border: none; background: transparent; cursor: pointer; padding: 0; }
+
+    .status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .status-emoji-btn { height: 58px; font-size: 1.9rem; border-radius: 14px; background: rgba(15, 23, 42, 0.75); border: 2px solid rgba(255,255,255,0.12); }
+    .status-emoji-btn:hover { background: rgba(255,255,255,0.14); }
+
+    /* メッセージグループセクション */
+    .group-section {
+      background: var(--card); backdrop-filter: blur(8px);
+      padding: 14px 16px; border-radius: 16px; margin-bottom: 18px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-title { font-size: 0.95rem; font-weight: bold; color: #e2e8f0; }
+    .create-group-btn {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border: none; color: #fff; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: bold; cursor: pointer;
+    }
+    .create-group-btn:active { transform: scale(0.95); }
+    .group-list { display: flex; flex-direction: column; gap: 8px; }
+    .group-item {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 12px; border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .group-item:hover { background: rgba(30, 41, 59, 0.95); }
+    .group-item-name { font-weight: bold; font-size: 0.95rem; margin-bottom: 2px; }
+    .group-item-members { font-size: 0.78rem; color: var(--sub); }
+
+    /* メンバー一覧 */
+    .member-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      --user-color: #10b981;
+      background: var(--card); backdrop-filter: blur(8px);
+      padding: 14px 16px; border-radius: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-left: 7px solid var(--user-color);
+      transition: all 0.2s;
+    }
+    .card-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .card-name { font-weight: bold; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card-memo { font-size: 0.85rem; color: #cbd5e1; word-break: break-word; }
+    .card-time { font-size: 0.75rem; color: #64748b; }
+    .card-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .card.status-free { background: rgba(30, 41, 59, 0.95); }
+    .card.status-busy {
+      background: linear-gradient(135deg, rgba(69, 10, 10, 0.9), rgba(127, 29, 29, 0.85));
+      animation: slightShake 0.3s infinite;
+    }
+    @keyframes slightShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-1.5px, 1px); }
+      75% { transform: translate(1.5px, -1px); }
+    }
+    .card.status-offline { opacity: 0.5; border-left-color: #475569; }
+
+    .totsu-icon-btn { width: 44px; height: 44px; font-size: 1.4rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #fcd34d; border-radius: 12px; }
+    .delete-icon-btn { width: 36px; height: 36px; font-size: 1.05rem; background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.4); border-radius: 10px; }
+    .notify-icon-btn { width: 36px; height: 36px; font-size: 1.05rem; background: rgba(99, 102, 241, 0.25); border-color: rgba(129, 140, 248, 0.5); border-radius: 10px; }
+
+    /* トースト通知 */
+    #toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #f59e0b; color: #0f172a; padding: 10px 18px; border-radius: 999px;
+      font-weight: bold; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      display: none; z-index: 400; white-space: nowrap;
+    }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 150;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 440px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-title { font-size: 1.05rem; font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .modal-input {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 0.95rem; margin-bottom: 12px;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .primary-btn {
+      width: 100%; padding: 12px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff;
+      font-weight: bold; font-size: 0.95rem; cursor: pointer;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+
+    /* 通知設定モーダル用 */
+    .guide-box {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.6; color: #cbd5e1;
+    }
+    .guide-box strong { color: #fcd34d; }
+    .toggle-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.7); padding: 10px 12px; border-radius: 10px; font-size: 0.9rem;
+    }
+    .toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #6366f1; cursor: pointer; }
+
+    /* 凸モーダル用 */
+    .emoji-picker-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .emoji-pick { width: 40px; height: 40px; font-size: 1.35rem; border-radius: 10px; background: #0f172a; border: 2px solid transparent; cursor: pointer; }
+    .emoji-pick.selected { border-color: #f59e0b; background: rgba(245, 158, 11, 0.2); transform: scale(1.08); }
+    .file-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .file-label { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 1.4rem; border-radius: 12px; background: #334155; cursor: pointer; }
+    #totsu-image-input { display: none; }
+    #totsu-preview { max-height: 110px; max-width: 180px; border-radius: 10px; display: none; border: 1px solid rgba(255,255,255,0.2); }
+    .send-emoji-btn { width: 56px; height: 46px; font-size: 1.5rem; background: linear-gradient(135deg, #f59e0b, #ec4899); border: none; border-radius: 12px; }
+
+    /* グループチャットモーダル */
+    .chat-box { display: flex; flex-direction: column; height: 78vh; max-height: 620px; padding: 16px; }
+    .chat-members-bar { font-size: 0.78rem; color: #cbd5e1; background: rgba(15,23,42,0.7); padding: 8px 10px; border-radius: 10px; margin-bottom: 10px; }
+    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 6px 4px; margin-bottom: 10px; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .msg-sender { font-size: 0.72rem; color: var(--sub); margin-bottom: 3px; padding: 0 4px; }
+    .msg-bubble { padding: 9px 13px; border-radius: 14px; font-size: 0.92rem; line-height: 1.4; word-break: break-word; }
+    .msg-row.mine .msg-bubble { background: #3b82f6; color: #fff; border-bottom-right-radius: 4px; }
+    .msg-row.other .msg-bubble { background: #334155; color: #f8fafc; border-bottom-left-radius: 4px; }
+    .msg-time { font-size: 0.68rem; color: #64748b; margin-top: 2px; padding: 0 4px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { flex: 1; padding: 10px 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; }
+    .add-member-panel { display: none; background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .add-member-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .member-chip { background: #334155; color: #fff; border: none; padding: 6px 10px; border-radius: 999px; font-size: 0.82rem; cursor: pointer; }
+    .member-chip:hover { background: #3b82f6; }
+
+    /* 凸受信オーバーレイ */
+    #totsu-overlay {
+      position: fixed; inset: 0; background: rgba(7, 11, 25, 0.88); backdrop-filter: blur(6px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; z-index: 300; cursor: pointer;
+      animation: fadeInOverlay 0.2s ease-out;
+    }
+    #totsu-overlay.show { display: flex; }
+    @keyframes fadeInOverlay { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+    .overlay-emoji {
+      font-size: 6.5rem; line-height: 1.1; margin-bottom: 12px;
+      animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite alternate;
+      filter: drop-shadow(0 0 24px rgba(245, 158, 11, 0.7));
+    }
+    @keyframes popBounce { from { transform: scale(0.9) rotate(-6deg); } to { transform: scale(1.15) rotate(6deg); } }
+    .overlay-names { font-size: 1.15rem; font-weight: bold; color: #fcd34d; margin-bottom: 8px; }
+    .overlay-msg { font-size: 1.5rem; font-weight: bold; color: #fff; max-width: 90%; word-break: break-word; margin-bottom: 16px; text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+    .overlay-img { max-width: 85vw; max-height: 42vh; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.7); border: 2px solid rgba(255,255,255,0.25); display: none; margin-bottom: 14px; }
+    .overlay-hint { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; }
+  </style>
 </head>
 <body>
 
-    <div id="star-bg"></div>
-    <div id="toast"></div>
+  <div id="star-bg"></div>
+  <div id="toast"></div>
 
-    <!-- パスワード（合言葉）入室モーダル -->
-    <div class="modal-backdrop" id="room-modal" style="z-index: 250;">
-        <div class="modal-box">
-            <div class="modal-title">
-                <span>🔑 合言葉（パスワード）で入室</span>
-                <button class="icon-btn" id="room-modal-close" style="width:34px;height:34px;font-size:1rem;display:none;" onclick="closeRoomModal()">✖️</button>
-            </div>
-            <p style="font-size:0.84rem; color:#cbd5e1; margin-bottom:12px; line-height:1.5;">
-                友達と同じ合言葉を入れると、そのグループ専用のボードに入れます。（新しい合言葉を入れると新しい部屋が作られます）
-            </p>
-            <input type="text" id="room-pass-input" class="modal-input" maxlength="30" placeholder="合言葉を入力（例：サークル2026、ゼミ仲間）" onkeydown="if(event.key==='Enter') enterRoom()">
-            <input type="text" id="room-name-input" class="modal-input" maxlength="15" placeholder="自分の名前（例：たろう）" onkeydown="if(event.key==='Enter') enterRoom()">
-            <button class="primary-btn" onclick="enterRoom()">🚀 この部屋に入る</button>
+  <!-- パスワード（合言葉）入室＆管理モーダル -->
+  <div class="modal-backdrop" id="room-modal" style="z-index: 250;">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>📖合言葉の切替・管理</span>
+        <button class="icon-btn" id="room-modal-close" style="width:34px;height:34px;font-size:1rem;display:none;" onclick="closeRoomModal()">✖️</button>
+      </div>
+
+      <!-- 保存済みの部屋リスト -->
+      <div class="saved-rooms-section" id="saved-rooms-section" style="display:none;">
+        <div class="saved-rooms-label">📌 保存済みの部屋（タップで即切替）</div>
+        <div class="saved-rooms-list" id="saved-rooms-list"></div>
+      </div>
+
+      <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:10px; line-height:1.5;">
+        新しい合言葉で入室・作成（一度入ると自動で上に保存されます）
+      </p>
+      <input type="text" id="room-pass-input" class="modal-input" maxlength="30" placeholder="合言葉を入力（例：サークル2026、ゼミ仲間）" onkeydown="if(event.key==='Enter') enterRoom()">
+      <input type="text" id="room-name-input" class="modal-input" maxlength="15" placeholder="自分の名前（例：たろう）" onkeydown="if(event.key==='Enter') enterRoom()">
+      <button class="primary-btn" onclick="enterRoom()">🚀 この部屋に入る</button>
+    </div>
+  </div>
+
+  <!-- 通知設定＆オン手順ガイドモーダル -->
+  <div class="modal-backdrop" id="notify-modal" style="z-index: 240;">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>🔔 プッシュ通知の設定</span>
+        <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeNotifyModal()">✖️</button>
+      </div>
+
+      <div class="guide-box" id="notify-guide-box"></div>
+
+      <button class="primary-btn" id="enable-push-btn" onclick="enablePushNotifications()">🔔 この端末で通知をオンにする</button>
+
+      <div class="toggle-list" id="notify-toggles" style="display:none;">
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">受け取る通知を選択（即時保存）：</div>
+        <label class="toggle-row">
+          <span>⚡ 凸られたとき</span>
+          <input type="checkbox" id="toggle-totsu" checked onchange="saveNotifyPrefs()">
+        </label>
+        <label class="toggle-row">
+          <span>🟢 誰かが「ヒマ」になったとき</span>
+          <input type="checkbox" id="toggle-free" checked onchange="saveNotifyPrefs()">
+        </label>
+        <label class="toggle-row">
+          <span>💬 グループにメッセージが来たとき</span>
+          <input type="checkbox" id="toggle-message" checked onchange="saveNotifyPrefs()">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 凸受信オーバーレイ -->
+  <div id="totsu-overlay" onclick="closeOverlay()">
+    <div class="overlay-emoji" id="overlay-emoji">⚡</div>
+    <div class="overlay-names" id="overlay-names"></div>
+    <div class="overlay-msg" id="overlay-msg"></div>
+    <img class="overlay-img" id="overlay-img" alt="添付画像">
+    <div class="overlay-hint">（タップで閉じる）</div>
+  </div>
+
+  <!-- 凸送信モーダル -->
+  <div class="modal-backdrop" id="totsu-modal">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span id="totsu-modal-target">⚡ 凸る</span>
+        <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeTotsuModal()" title="閉じる">✖️</button>
+      </div>
+      <div class="emoji-picker-row" id="emoji-picker-row"></div>
+      <input type="text" id="totsu-msg-input" class="modal-input" maxlength="60" placeholder="メッセージを入力（例：ヒマだろ？出てこい）">
+      <div class="file-row">
+        <label class="file-label" for="totsu-image-input" title="画像を添付">🖼️</label>
+        <input type="file" id="totsu-image-input" accept="image/*" onchange="handleImageSelect(event)">
+        <img id="totsu-preview" alt="プレビュー">
+        <button class="icon-btn" id="clear-img-btn" style="display:none;width:32px;height:32px;font-size:0.9rem;" onclick="clearSelectedImage()" title="画像を消す">🗑️</button>
+      </div>
+      <div class="modal-footer">
+        <button class="icon-btn send-emoji-btn" onclick="submitTotsu()" title="送信する">🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- グループ作成モーダル -->
+  <div class="modal-backdrop" id="create-group-modal">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>💬 同じ状況のメンバーでグループ作成</span>
+        <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeCreateGroupModal()">✖️</button>
+      </div>
+      <div id="create-group-desc" style="font-size:0.85rem; color:#cbd5e1; margin-bottom:10px;"></div>
+      <input type="text" id="new-group-name" class="modal-input" maxlength="25" placeholder="グループ名を入力">
+      <div class="modal-footer">
+        <button class="icon-btn send-emoji-btn" onclick="submitCreateGroup()" title="作成">✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- グループチャットモーダル -->
+  <div class="modal-backdrop" id="chat-modal">
+    <div class="modal-box chat-box">
+      <div class="modal-title" style="margin-bottom:8px;">
+        <span id="chat-group-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 グループ</span>
+        <div style="display:flex;gap:6px;">
+          <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="toggleAddMemberPanel()" title="メンバーを追加">➕</button>
+          <button class="icon-btn delete-icon-btn" style="width:34px;height:34px;font-size:0.95rem;" onclick="deleteCurrentGroup()" title="グループを削除">🗑️</button>
+          <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeChatModal()" title="閉じる">✖️</button>
         </div>
+      </div>
+      <div class="chat-members-bar">
+        <span id="chat-members-text">メンバー：</span>
+      </div>
+      <div class="add-member-panel" id="add-member-panel">
+        <div style="font-size:0.8rem; color:#94a3b8;">追加するメンバーを選択：</div>
+        <div class="add-member-chips" id="add-member-chips"></div>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-msg-input" maxlength="200" placeholder="メッセージを入力..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+        <button class="icon-btn send-emoji-btn" style="width:48px;height:42px;font-size:1.3rem;" onclick="sendChatMessage()" title="送信">🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <header>
+      <h1>✨ 今HIMA❓</h1>
+      <div class="header-actions">
+        <button class="icon-btn notify-icon-btn" onclick="openNotifyModal()" title="通知設定">🔔</button>
+        <div class="user-badge" id="my-name-badge" onclick="changeName()">👤 名前設定</div>
+        <button class="icon-btn delete-icon-btn" onclick="deleteMember(myName)" title="自分のデータを削除">🗑️</button>
+      </div>
+    </header>
+
+    <!-- 現在の合言葉表示＆切替・共有バー -->
+    <div class="room-bar">
+      <div class="room-info">
+        <span>📖</span>
+        <span class="room-name-text" id="current-room-label">未入室</span>
+      </div>
+      <div class="room-btns">
+        <button class="mini-btn" onclick="shareRoomLink()">🔗 招待</button>
+        <button class="mini-btn" onclick="openRoomModal(true)">🔄 切替</button>
+      </div>
     </div>
 
-    <!-- 通知設定＆オン手順ガイドモーダル -->
-    <div class="modal-backdrop" id="notify-modal" style="z-index: 240;">
-        <div class="modal-box">
-            <div class="modal-title">
-                <span>🔔 プッシュ通知の設定</span>
-                <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeNotifyModal()">✖️</button>
-            </div>
-
-            <!-- 端末ごとの手順ガイド -->
-            <div class="guide-box" id="notify-guide-box"></div>
-
-            <button class="primary-btn" id="enable-push-btn" onclick="enablePushNotifications()">🔔 この端末で通知をオンにする</button>
-
-            <!-- イベント別ON/OFF -->
-            <div class="toggle-list" id="notify-toggles" style="display:none;">
-                <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">受け取る通知を選択（即時保存）：</div>
-                <label class="toggle-row">
-                    <span>⚡ 凸られたとき</span>
-                    <input type="checkbox" id="toggle-totsu" checked onchange="saveNotifyPrefs()">
-                </label>
-                <label class="toggle-row">
-                    <span>🟢 誰かが「ヒマ」になったとき</span>
-                    <input type="checkbox" id="toggle-free" checked onchange="saveNotifyPrefs()">
-                </label>
-                <label class="toggle-row">
-                    <span>💬 グループにメッセージが来たとき</span>
-                    <input type="checkbox" id="toggle-message" checked onchange="saveNotifyPrefs()">
-                </label>
-            </div>
-        </div>
+    <!-- 暇人マッチング＆ガチャ -->
+    <div id="match-banner">
+      <h2>🔥 暇人が揃った！ 🔥</h2>
+      <div id="match-members" style="font-size:0.85rem; margin-bottom:10px; opacity:0.95;"></div>
+      <button class="gacha-btn" onclick="spinGacha()" title="今から何する？ガチャ">🎲</button>
+      <div id="gacha-result"></div>
+      <div id="share-actions" style="display:none; justify-content:center; gap:10px; margin-top:10px;">
+        <button class="icon-btn" style="width:44px;height:44px;font-size:1.3rem;background:rgba(255,255,255,0.22);" onclick="copyMatchResult()" title="結果をコピー">📋</button>
+        <button class="icon-btn" style="width:44px;height:44px;font-size:1.3rem;background:#06c755;border-color:#06c755;" onclick="shareToLine()" title="LINEで共有">💬</button>
+      </div>
     </div>
 
-    <!-- 凸受信オーバーレイ -->
-    <div id="totsu-overlay" onclick="closeOverlay()">
-        <div class="overlay-emoji" id="overlay-emoji">⚡</div>
-        <div class="overlay-names" id="overlay-names"></div>
-        <div class="overlay-msg" id="overlay-msg"></div>
-        <img class="overlay-img" id="overlay-img" alt="添付画像">
-        <div class="overlay-hint">（タップで閉じる）</div>
+    <!-- 自分のステータス操作 -->
+    <div class="control-panel">
+      <div class="memo-row">
+        <input type="text" id="memo-input" maxlength="20" placeholder="ひとことメモ（例：学食、通話OK、金欠）">
+      </div>
+      <div class="color-row">
+        <span class="color-label">🎨 自分のバーの色</span>
+        <div class="color-presets">
+          <button class="color-dot" style="background:#10b981;" onclick="setMyColor('#10b981')" title="エメラルド"></button>
+          <button class="color-dot" style="background:#38bdf8;" onclick="setMyColor('#38bdf8')" title="スカイブルー"></button>
+          <button class="color-dot" style="background:#f59e0b;" onclick="setMyColor('#f59e0b')" title="ゴールド"></button>
+          <button class="color-dot" style="background:#ec4899;" onclick="setMyColor('#ec4899')" title="ネオンピンク"></button>
+          <button class="color-dot" style="background:#a855f7;" onclick="setMyColor('#a855f7')" title="パープル"></button>
+          <input type="color" id="my-color-picker" value="#10b981" onchange="setMyColor(this.value)" title="好きな色を選ぶ">
+        </div>
+      </div>
+      <div class="status-grid">
+        <button class="icon-btn status-emoji-btn" onclick="updateStatus('free')" title="ヒマ！">🟢</button>
+        <button class="icon-btn status-emoji-btn" onclick="updateStatus('busy')" title="課題　作業中">🔥</button>
+        <button class="icon-btn status-emoji-btn" onclick="updateStatus('work')" title="バイト　講義">💼</button>
+        <button class="icon-btn status-emoji-btn" onclick="updateStatus('offline')" title="オフライン">💤</button>
+      </div>
     </div>
 
-    <!-- 凸送信モーダル -->
-    <div class="modal-backdrop" id="totsu-modal">
-        <div class="modal-box">
-            <div class="modal-title">
-                <span id="totsu-modal-target">⚡ 凸る</span>
-                <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeTotsuModal()" title="閉じる">✖️</button>
-            </div>
-            <div class="emoji-picker-row" id="emoji-picker-row"></div>
-            <input type="text" id="totsu-msg-input" class="modal-input" maxlength="60" placeholder="メッセージを入力（例：ヒマだろ？出てこい）">
-            <div class="file-row">
-                <label class="file-label" for="totsu-image-input" title="画像を添付">🖼️</label>
-                <input type="file" id="totsu-image-input" accept="image/*" onchange="handleImageSelect(event)">
-                <img id="totsu-preview" alt="プレビュー">
-                <button class="icon-btn" id="clear-img-btn" style="display:none;width:32px;height:32px;font-size:0.9rem;" onclick="clearSelectedImage()" title="画像を消す">🗑️</button>
-            </div>
-            <div class="modal-footer">
-                <button class="icon-btn send-emoji-btn" onclick="submitTotsu()" title="送信する">🚀</button>
-            </div>
-        </div>
+    <!-- 同じ状況のメッセージグループ -->
+    <div class="group-section">
+      <div class="section-header">
+        <span class="section-title">💬 参加中のグループ</span>
+        <button class="create-group-btn" onclick="openCreateGroupModal()">＋ 今の状況で作成</button>
+      </div>
+      <div class="group-list" id="group-list">
+        <div style="font-size:0.82rem; color:#64748b;">まだグループはありません</div>
+      </div>
     </div>
 
-    <!-- グループ作成モーダル -->
-    <div class="modal-backdrop" id="create-group-modal">
-        <div class="modal-box">
-            <div class="modal-title">
-                <span>💬 同じ状況のメンバーでグループ作成</span>
-                <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeCreateGroupModal()">✖️</button>
-            </div>
-            <div id="create-group-desc" style="font-size:0.85rem; color:#cbd5e1; margin-bottom:10px;"></div>
-            <input type="text" id="new-group-name" class="modal-input" maxlength="25" placeholder="グループ名を入力">
-            <div class="modal-footer">
-                <button class="icon-btn send-emoji-btn" onclick="submitCreateGroup()" title="作成">✨</button>
-            </div>
-        </div>
-    </div>
+    <!-- メンバー一覧 -->
+    <div class="member-list" id="member-list">読み込み中...</div>
+  </div>
 
-    <!-- グループチャットモーダル -->
-    <div class="modal-backdrop" id="chat-modal">
-        <div class="modal-box chat-box">
-            <div class="modal-title" style="margin-bottom:8px;">
-                <span id="chat-group-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 グループ</span>
-                <div style="display:flex;gap:6px;">
-                    <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="toggleAddMemberPanel()" title="メンバーを追加">➕</button>
-                    <button class="icon-btn delete-icon-btn" style="width:34px;height:34px;font-size:0.95rem;" onclick="deleteCurrentGroup()" title="グループを削除">🗑️</button>
-                    <button class="icon-btn" style="width:34px;height:34px;font-size:1rem;" onclick="closeChatModal()" title="閉じる">✖️</button>
-                </div>
-            </div>
-            <div class="chat-members-bar">
-                <span id="chat-members-text">メンバー：</span>
-            </div>
-            <div class="add-member-panel" id="add-member-panel">
-                <div style="font-size:0.8rem; color:#94a3b8;">追加するメンバーを選択：</div>
-                <div class="add-member-chips" id="add-member-chips"></div>
-            </div>
-            <div class="chat-messages" id="chat-messages"></div>
-            <div class="chat-input-row">
-                <input type="text" id="chat-msg-input" maxlength="200" placeholder="メッセージを入力..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                <button class="icon-btn send-emoji-btn" style="width:48px;height:42px;font-size:1.3rem;" onclick="sendChatMessage()" title="送信">🚀</button>
-            </div>
-        </div>
-    </div>
+  <script>
+    const SUPABASE_URL = 'https://loazglzvodwnkvwiyebj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_w-_nCX5RTcnV3DHAMJD0rg_7cXSt9uN';
+    const VAPID_PUBLIC_KEY = 'BKl6D__bK20qwzpqAyqdnfhH2DoMDoFzQm0MaVVJE0gA2GvGifDmIOXa0dlvYIgZ_RnYD-FeFzBHV6HqXK35jek';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    <div class="app-container">
-        <header>
-            <h1>✨ 今HIMA❓</h1>
-            <div class="header-actions">
-                <button class="icon-btn notify-icon-btn" onclick="openNotifyModal()" title="通知設定">🔔</button>
-                <div class="user-badge" id="my-name-badge" onclick="changeName()">👤 名前設定</div>
-                <button class="icon-btn delete-icon-btn" onclick="deleteMember(myName)" title="自分のデータを削除">🗑️</button>
-            </div>
-        </header>
+    const GACHA_ITEMS = [
+      '🍜 ラーメンブッきめる', '🎤 カラオケでオール', '🎮 ゲーム',
+      '☕ どこかでダベる', '🍻 のみ居酒屋', '🎳 ボーリング　その他アクティビティ',
+      '🚗 深夜ドライブ', '🎥 映画'
+    ];
+    const STATUS_LABEL = { free: '🟢 ヒマ', busy: '🔥 課題　作業中', work: '💼 バイト　講義', offline: '💤 オフライン' };
+    const TOTSU_EMOJIS = ['⚡', '🔥', '🍻', '🍜', '🎮', '👀', '🚨', '💥', '🙏', '🎉'];
 
-        <!-- 現在の合言葉（ルーム）表示＆切替・共有バー -->
-        <div class="room-bar">
-            <div class="room-info">
-                <span>🔑</span>
-                <span class="room-name-text" id="current-room-label">未入室</span>
-            </div>
-            <div class="room-btns">
-                <button class="mini-btn" onclick="shareRoomLink()">🔗 招待</button>
-                <button class="mini-btn" onclick="openRoomModal(true)">🔄 切替</button>
-            </div>
-        </div>
+    let currentRoom = '';
+    let myName = localStorage.getItem('hima_my_name') || '';
+    let myColor = localStorage.getItem('hima_my_color') || '#10b981';
+    let savedRooms = [];
+    let allMembersData = [];
+    let myGroupsData = [];
+    let currentTotsuTarget = '';
+    let selectedTotsuEmoji = '⚡';
+    let selectedImageDataUrl = '';
+    let overlayTimer = null;
+    let gachaTimer = null;
+    let freeNotifyTimer = null;
+    let channel = null;
+    let currentFreeMembers = [];
+    let lastGachaResult = '';
+    let activeGroupId = null;
+    let swRegistration = null;
+    let currentEndpoint = '';
 
-        <!-- 暇人マッチング＆ガチャ -->
-        <div id="match-banner">
-            <h2>🔥 暇人が2人以上揃った！ 🔥</h2>
-            <div id="match-members" style="font-size:0.85rem; margin-bottom:10px; opacity:0.95;"></div>
-            <button class="gacha-btn" onclick="spinGacha()" title="今から何する？ガチャ">🎲</button>
-            <div id="gacha-result"></div>
-            <div id="share-actions" style="display:none; justify-content:center; gap:10px; margin-top:10px;">
-                <button class="icon-btn" style="width:44px;height:44px;font-size:1.3rem;background:rgba(255,255,255,0.22);" onclick="copyMatchResult()" title="結果をコピー">📋</button>
-                <button class="icon-btn" style="width:44px;height:44px;font-size:1.3rem;background:#06c755;border-color:#06c755;" onclick="shareToLine()" title="LINEで共有">💬</button>
-            </div>
-        </div>
+    // Service Worker 登録
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => { swRegistration = reg; })
+        .catch(err => console.error('SW register failed:', err));
+    }
 
-        <!-- 自分のステータス操作 -->
-        <div class="control-panel">
-            <div class="memo-row">
-                <input type="text" id="memo-input" maxlength="20" placeholder="ひとことメモ（例：学食、通話OK、金欠）">
-            </div>
-            <div class="color-row">
-                <span class="color-label">🎨 自分のバーの色</span>
-                <div class="color-presets">
-                    <button class="color-dot" style="background:#10b981;" onclick="setMyColor('#10b981')" title="エメラルド"></button>
-                    <button class="color-dot" style="background:#38bdf8;" onclick="setMyColor('#38bdf8')" title="スカイブルー"></button>
-                    <button class="color-dot" style="background:#f59e0b;" onclick="setMyColor('#f59e0b')" title="ゴールド"></button>
-                    <button class="color-dot" style="background:#ec4899;" onclick="setMyColor('#ec4899')" title="ネオンピンク"></button>
-                    <button class="color-dot" style="background:#a855f7;" onclick="setMyColor('#a855f7')" title="パープル"></button>
-                    <input type="color" id="my-color-picker" value="#10b981" onchange="setMyColor(this.value)" title="好きな色を選ぶ">
-                </div>
-            </div>
-            <div class="status-grid">
-                <button class="icon-btn status-emoji-btn" onclick="updateStatus('free')" title="ヒマ！">🟢</button>
-                <button class="icon-btn status-emoji-btn" onclick="updateStatus('busy')" title="課題　作業中">🔥</button>
-                <button class="icon-btn status-emoji-btn" onclick="updateStatus('work')" title="バイト・講義">💼</button>
-                <button class="icon-btn status-emoji-btn" onclick="updateStatus('offline')" title="オフライン">💤</button>
-            </div>
-        </div>
+    // 保存済みルームの読み書き
+    function loadSavedRooms() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('hima_saved_rooms') || '[]');
+        savedRooms = Array.isArray(raw) ? raw.filter(r => typeof r === 'string' && r.trim()) : [];
+      } catch {
+        savedRooms = [];
+      }
+    }
 
-        <!-- 同じ状況のメッセージグループ -->
-        <div class="group-section">
-            <div class="section-header">
-                <span class="section-title">💬 参加中のグループ</span>
-                <button class="create-group-btn" onclick="openCreateGroupModal()">＋ 今の状況で作成</button>
-            </div>
-            <div class="group-list" id="group-list">
-                <div style="font-size:0.82rem; color:#64748b;">まだグループはありません</div>
-            </div>
-        </div>
+    function addSavedRoom(roomId) {
+      const clean = roomId.trim();
+      if (!clean) return;
+      savedRooms = [clean, ...savedRooms.filter(r => r !== clean)];
+      localStorage.setItem('hima_saved_rooms', JSON.stringify(savedRooms));
+    }
 
-        <!-- メンバー一覧 -->
-        <div class="member-list" id="member-list">読み込み中...</div>
-    </div>
+    function removeSavedRoom(roomId, event) {
+      if (event) event.stopPropagation();
+      if (!confirm(`保存済みリストから「${roomId}」を削除しますか？`)) return;
+      savedRooms = savedRooms.filter(r => r !== roomId);
+      localStorage.setItem('hima_saved_rooms', JSON.stringify(savedRooms));
+      renderSavedRoomsList();
+      showToast(`🗑️ 「${roomId}」をリストから削除しました`);
+    }
 
-    <script>
-        const SUPABASE_URL = 'https://loazglzvodwnkvwiyebj.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_w-_nCX5RTcnV3DHAMJD0rg_7cXSt9uN';
-        const VAPID_PUBLIC_KEY = 'BKl6D__bK20qwzpqAyqdnfhH2DoMDoFzQm0MaVVJE0gA2GvGifDmIOXa0dlvYIgZ_RnYD-FeFzBHV6HqXK35jek';
-        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    function renderSavedRoomsList() {
+      const section = document.getElementById('saved-rooms-section');
+      const listEl = document.getElementById('saved-rooms-list');
+      listEl.innerHTML = '';
 
-        const GACHA_ITEMS = [
-            '🍜 ラーメンをｷﾒる', '🎤 カラオケオール/フリータイム', '🎮 ゲーム',
-            '☕ カフェ', '🍻 とりあえず居酒屋', '🎳 ボーリング / スポッチャ',
-            '🚗 深夜ドライブ', '🏠 まさかのオンライン飲み会'
-        ];
-        const STATUS_LABEL = { free: '🟢 ヒマ', busy: '🔥 課題 作業中', work: '💼 バイト　講義', offline: '💤 オフライン' };
-        const TOTSU_EMOJIS = ['⚡', '🔥', '🍻', '🍜', '🎮', '👀', '🚨', '💥', '🙏', '🎉'];
+      if (savedRooms.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
 
-        let currentRoom = '';
-        let myName = localStorage.getItem('hima_my_name') || '';
-        let myColor = localStorage.getItem('hima_my_color') || '#10b981';
-        let allMembersData = [];
-        let myGroupsData = [];
-        let currentTotsuTarget = '';
-        let selectedTotsuEmoji = '⚡';
-        let selectedImageDataUrl = '';
-        let overlayTimer = null;
-        let gachaTimer = null;
-        let freeNotifyTimer = null;
-        let channel = null;
-        let currentFreeMembers = [];
-        let lastGachaResult = '';
-        let activeGroupId = null;
-        let swRegistration = null;
-        let currentEndpoint = '';
+      section.style.display = 'block';
+      savedRooms.forEach(room => {
+        const isCurrent = room === currentRoom;
+        const item = document.createElement('div');
+        item.className = 'saved-room-item' + (isCurrent ? ' active' : '');
+        item.onclick = () => quickSwitchRoom(room);
 
-        // Service Worker 登録
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw.js')
-                .then(reg => { swRegistration = reg; })
-                .catch(err => console.error('SW register failed:', err));
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'saved-room-name';
+        nameDiv.innerHTML = `<span>🔑 ${escapeHtml(room)}</span>${isCurrent ? '<span class="current-tag">現在</span>' : ''}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'icon-btn delete-icon-btn';
+        delBtn.style.width = '30px';
+        delBtn.style.height = '30px';
+        delBtn.style.fontSize = '0.85rem';
+        delBtn.textContent = '🗑️';
+        delBtn.title = 'リストから削除';
+        delBtn.onclick = (e) => removeSavedRoom(room, e);
+
+        item.appendChild(nameDiv);
+        item.appendChild(delBtn);
+        listEl.appendChild(item);
+      });
+    }
+
+    async function quickSwitchRoom(room) {
+      const nameInput = document.getElementById('room-name-input').value.trim();
+      const targetName = nameInput || myName;
+      if (!targetName) {
+        document.getElementById('room-pass-input').value = room;
+        return showToast('自分の名前を入力してから入室してください');
+      }
+
+      currentRoom = room;
+      myName = targetName;
+      addSavedRoom(currentRoom);
+      localStorage.setItem('hima_room_id', currentRoom);
+      localStorage.setItem('hima_my_name', myName);
+      history.replaceState(null, '', `${location.pathname}?room=${encodeURIComponent(currentRoom)}`);
+
+      closeRoomModal();
+      closeChatModal();
+      await startRoomSession();
+      showToast(`🔑 「${currentRoom}」に切り替えました！`);
+    }
+
+    // 背景の星
+    function renderMetallicStars() {
+      const container = document.getElementById('star-bg');
+      const starSVGs = [
+        (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><path fill="url(#g${id})" d="M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z"/></svg>`,
+        (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><polygon fill="url(#s${id})" points="12,1 15.2,8.5 23.3,9.2 17.1,14.5 19,22.5 12,18.2 5,22.5 6.9,14.5 0.7,9.2 8.8,8.5"/></svg>`,
+        (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="b${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><path fill="url(#b${id})" d="M12 1 L13.8 10.2 L23 12 L13.8 13.8 L12 23 L10.2 13.8 L1 12 L10.2 10.2 Z"/></svg>`,
+        (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff1f2"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#9d174d"/></linearGradient></defs><polygon fill="url(#r${id})" points="12,1 14.5,7.5 21.5,6.5 17,12 21.5,17.5 14.5,16.5 12,23 9.5,16.5 2.5,17.5 7,12 2.5,6.5 9.5,7.5"/></svg>`
+      ];
+      for (let i = 0; i < 65; i++) {
+        const el = document.createElement('div');
+        el.className = 'metal-star';
+        const size = Math.floor(Math.random() * 18) + 8;
+        el.style.width = `${size}px`; el.style.height = `${size}px`;
+        el.style.left = `${Math.random() * 100}%`; el.style.top = `${Math.random() * 100}%`;
+        el.style.setProperty('--dur', `${(Math.random() * 3.5 + 2).toFixed(1)}s`);
+        el.style.setProperty('--rot', `${Math.floor(Math.random() * 360)}deg`);
+        el.style.animationDelay = `${(Math.random() * 4).toFixed(1)}s`;
+        el.innerHTML = starSVGs[i % 4](i);
+        container.appendChild(el);
+      }
+    }
+
+    async function init() {
+      loadSavedRooms();
+      renderMetallicStars();
+      renderEmojiPicker();
+      document.getElementById('my-color-picker').value = myColor;
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      const savedRoom = localStorage.getItem('hima_room_id') || '';
+      currentRoom = (urlRoom || savedRoom).trim();
+
+      if (currentRoom) addSavedRoom(currentRoom);
+
+      if (!currentRoom || !myName) openRoomModal(false);
+      else await startRoomSession();
+    }
+
+    function openRoomModal(canClose) {
+      document.getElementById('room-pass-input').value = '';
+      document.getElementById('room-name-input').value = myName;
+      document.getElementById('room-modal-close').style.display = canClose ? 'inline-flex' : 'none';
+      renderSavedRoomsList();
+      document.getElementById('room-modal').classList.add('open');
+    }
+    function closeRoomModal() { document.getElementById('room-modal').classList.remove('open'); }
+
+    async function enterRoom() {
+      const pass = document.getElementById('room-pass-input').value.trim();
+      const name = document.getElementById('room-name-input').value.trim();
+      if (!pass) return showToast('合言葉（パスワード）を入力してください');
+      if (!name) return showToast('自分の名前を入力してください');
+
+      currentRoom = pass;
+      myName = name;
+      addSavedRoom(currentRoom);
+      localStorage.setItem('hima_room_id', currentRoom);
+      localStorage.setItem('hima_my_name', myName);
+      history.replaceState(null, '', `${location.pathname}?room=${encodeURIComponent(currentRoom)}`);
+
+      closeRoomModal();
+      closeChatModal();
+      await startRoomSession();
+      showToast(`🔑 「${currentRoom}」に入室しました！`);
+    }
+
+    async function startRoomSession() {
+      document.getElementById('current-room-label').textContent = currentRoom;
+      updateBadge();
+      await fetchMembers();
+      await fetchGroups();
+      subscribeRealtime();
+      syncExistingSubscription();
+    }
+
+    // ==========================================
+    // PWA・プッシュ通知設定＆手順ガイド
+    // ==========================================
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+    }
+
+    async function openNotifyModal() {
+      const guideEl = document.getElementById('notify-guide-box');
+      const enableBtn = document.getElementById('enable-push-btn');
+      const togglesEl = document.getElementById('notify-toggles');
+
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+
+      if (isIOS && !isStandalone) {
+        guideEl.innerHTML = `
+          <strong>📱 iPhoneで通知を受け取る手順</strong><br>
+          1. Safari画面下の<strong>共有ボタン（□↑）</strong>をタップ<br>
+          2. <strong>「ホーム画面に追加」</strong>をタップ<br>
+          3. ホーム画面にできた<strong>「今ヒマ？」アイコン</strong>から開き直し、もう一度この 🔔 ボタンを押して通知をオンにしてください。
+        `;
+        enableBtn.style.display = 'none';
+        togglesEl.style.display = 'none';
+      } else if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        guideEl.innerHTML = 'お使いのブラウザはプッシュ通知に対応していません（Chrome / Edge / Safari最新版をご利用ください）。';
+        enableBtn.style.display = 'none';
+        togglesEl.style.display = 'none';
+      } else {
+        guideEl.innerHTML = `
+          <strong>🔔 通知をオンにする方法</strong><br>
+          下のボタンを押してブラウザの通知許可を<strong>「許可」</strong>にすると、アプリを閉じていてもスマホやPCに通知が届きます。（アプリを開いている間は通知されません）
+        `;
+        enableBtn.style.display = 'block';
+
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && Notification.permission === 'granted') {
+          currentEndpoint = sub.endpoint;
+          enableBtn.textContent = '✅ この端末の通知はオンです（再同期）';
+          togglesEl.style.display = 'flex';
+          await loadNotifyPrefs(sub.endpoint);
+        } else {
+          enableBtn.textContent = '🔔 この端末で通知をオンにする';
+          togglesEl.style.display = 'none';
+        }
+      }
+
+      document.getElementById('notify-modal').classList.add('open');
+    }
+
+    function closeNotifyModal() { document.getElementById('notify-modal').classList.remove('open'); }
+
+    async function enablePushNotifications() {
+      if (!currentRoom || !myName) return showToast('先に入室してください');
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          return showToast('通知がブロックされています。端末の設定から許可してください');
+        }
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+        currentEndpoint = sub.endpoint;
+
+        const { error } = await db.from('push_subscriptions').upsert({
+          room_id: currentRoom,
+          user_name: myName,
+          endpoint: sub.endpoint,
+          subscription: sub.toJSON(),
+          notify_totsu: document.getElementById('toggle-totsu').checked,
+          notify_free: document.getElementById('toggle-free').checked,
+          notify_message: document.getElementById('toggle-message').checked,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'endpoint' });
+
+        if (error) throw error;
+        document.getElementById('enable-push-btn').textContent = '✅ この端末の通知はオンです（再同期）';
+        document.getElementById('notify-toggles').style.display = 'flex';
+        showToast('🔔 プッシュ通知をオンにしました！');
+      } catch (err) {
+        alert('通知の登録に失敗しました: ' + err.message);
+      }
+    }
+
+    async function syncExistingSubscription() {
+      if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && currentRoom && myName) {
+          currentEndpoint = sub.endpoint;
+          await db.from('push_subscriptions')
+            .update({ room_id: currentRoom, user_name: myName, updated_at: new Date().toISOString() })
+            .eq('endpoint', sub.endpoint);
+        }
+      } catch (e) {}
+    }
+
+    async function loadNotifyPrefs(endpoint) {
+      const { data } = await db.from('push_subscriptions').select('*').eq('endpoint', endpoint).single();
+      if (data) {
+        document.getElementById('toggle-totsu').checked = data.notify_totsu;
+        document.getElementById('toggle-free').checked = data.notify_free;
+        document.getElementById('toggle-message').checked = data.notify_message;
+      }
+    }
+
+    async function saveNotifyPrefs() {
+      if (!currentEndpoint) return;
+      const { error } = await db.from('push_subscriptions').update({
+        notify_totsu: document.getElementById('toggle-totsu').checked,
+        notify_free: document.getElementById('toggle-free').checked,
+        notify_message: document.getElementById('toggle-message').checked,
+        updated_at: new Date().toISOString()
+      }).eq('endpoint', currentEndpoint);
+      if (!error) showToast('🔔 通知設定を保存しました');
+    }
+
+    async function sendPushApi(body) {
+      try {
+        await fetch('/api/send-push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      } catch (e) { console.error('Push API error:', e); }
+    }
+
+    // ==========================================
+    // ルーム共有・メンバー管理
+    // ==========================================
+    async function shareRoomLink() {
+      const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      const text = `✨「今ヒマ？ボード」に招待！\n🔑 合言葉：${currentRoom}\n${inviteUrl}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('🔗 合言葉と招待URLをコピーしました！');
+      } catch {
+        prompt('以下をコピーして友達に送ってください', text);
+      }
+    }
+
+    function changeName() {
+      const input = prompt('表示する自分の名前を入力してください（例：たろう）', myName);
+      if (input && input.trim()) {
+        myName = input.trim();
+        localStorage.setItem('hima_my_name', myName);
+        updateBadge();
+        fetchMembers();
+        fetchGroups();
+        syncExistingSubscription();
+      }
+    }
+
+    function updateBadge() { document.getElementById('my-name-badge').textContent = myName ? `👤 ${myName}` : '👤 名前設定'; }
+
+    async function setMyColor(color) {
+      myColor = color;
+      localStorage.setItem('hima_my_color', color);
+      document.getElementById('my-color-picker').value = color;
+      if (!myName || !currentRoom) return;
+      const { error } = await db.from('members').update({ color: myColor }).eq('room_id', currentRoom).eq('name', myName);
+      if (!error) showToast('🎨 バーの色を変更しました');
+    }
+
+    function getEffectiveStatus(member) {
+      const THREE_HOURS = 3 * 60 * 60 * 1000;
+      return (Date.now() - new Date(member.updated_at).getTime() > THREE_HOURS) ? 'offline' : member.status;
+    }
+
+    async function fetchMembers() {
+      if (!currentRoom) return;
+      const { data, error } = await db.from('members').select('*').eq('room_id', currentRoom).order('updated_at', { ascending: false });
+      if (error) return console.error(error);
+
+      allMembersData = data;
+      const listEl = document.getElementById('member-list');
+      listEl.innerHTML = '';
+      if (data.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">この部屋にはまだ誰もいません。上の絵文字ボタンを押してみよう！</div>';
+      }
+
+      currentFreeMembers = [];
+      data.forEach(m => {
+        const status = getEffectiveStatus(m);
+        if (status === 'free') currentFreeMembers.push(m.name);
+
+        const timeStr = new Date(m.updated_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        const card = document.createElement('div');
+        card.className = `card status-${status}`;
+        card.style.setProperty('--user-color', m.color || '#10b981');
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'card-info';
+        infoDiv.innerHTML = `
+          <div class="card-name"><span>${escapeHtml(m.name)}</span><span style="font-size:0.8rem; font-weight:normal;">${STATUS_LABEL[status]}</span></div>
+          ${m.memo ? `<div class="card-memo">💬 ${escapeHtml(m.memo)}</div>` : ''}
+          <div class="card-time">更新: ${timeStr}</div>
+        `;
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'card-actions';
+        if (m.name !== myName) {
+          const totsuBtn = document.createElement('button');
+          totsuBtn.className = 'icon-btn totsu-icon-btn';
+          totsuBtn.textContent = '⚡';
+          totsuBtn.title = `${m.name} に凸る`;
+          totsuBtn.addEventListener('click', () => openTotsuModal(m.name));
+          actionsDiv.appendChild(totsuBtn);
+        } else {
+          const delBtn = document.createElement('button');
+          delBtn.className = 'icon-btn delete-icon-btn';
+          delBtn.textContent = '🗑️';
+          delBtn.title = '自分のデータを削除';
+          delBtn.addEventListener('click', () => deleteMember(m.name));
+          actionsDiv.appendChild(delBtn);
         }
 
-        // 背景の星
-        function renderMetallicStars() {
-            const container = document.getElementById('star-bg');
-            const starSVGs = [
-                (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><path fill="url(#g${id})" d="M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z"/></svg>`,
-                (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><polygon fill="url(#s${id})" points="12,1 15.2,8.5 23.3,9.2 17.1,14.5 19,22.5 12,18.2 5,22.5 6.9,14.5 0.7,9.2 8.8,8.5"/></svg>`,
-                (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="b${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><path fill="url(#b${id})" d="M12 1 L13.8 10.2 L23 12 L13.8 13.8 L12 23 L10.2 13.8 L1 12 L10.2 10.2 Z"/></svg>`,
-                (id) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff1f2"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#9d174d"/></linearGradient></defs><polygon fill="url(#r${id})" points="12,1 14.5,7.5 21.5,6.5 17,12 21.5,17.5 14.5,16.5 12,23 9.5,16.5 2.5,17.5 7,12 2.5,6.5 9.5,7.5"/></svg>`
-            ];
-            for (let i = 0; i < 65; i++) {
-                const el = document.createElement('div');
-                el.className = 'metal-star';
-                const size = Math.floor(Math.random() * 18) + 8;
-                el.style.width = `${size}px`; el.style.height = `${size}px`;
-                el.style.left = `${Math.random() * 100}%`; el.style.top = `${Math.random() * 100}%`;
-                el.style.setProperty('--dur', `${(Math.random() * 3.5 + 2).toFixed(1)}s`);
-                el.style.setProperty('--rot', `${Math.floor(Math.random() * 360)}deg`);
-                el.style.animationDelay = `${(Math.random() * 4).toFixed(1)}s`;
-                el.innerHTML = starSVGs[i % 4](i);
-                container.appendChild(el);
-            }
+        card.appendChild(infoDiv);
+        card.appendChild(actionsDiv);
+        listEl.appendChild(card);
+      });
+
+      const banner = document.getElementById('match-banner');
+      if (currentFreeMembers.length >= 2) {
+        banner.style.display = 'block';
+        document.getElementById('match-members').textContent = `メンバー：${currentFreeMembers.join('・')}`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    async function updateStatus(newStatus) {
+      if (!currentRoom || !myName) return openRoomModal(false);
+
+      const me = allMembersData.find(m => m.name === myName);
+      const wasFree = me && getEffectiveStatus(me) === 'free';
+      const memo = document.getElementById('memo-input').value.trim();
+
+      if (freeNotifyTimer) {
+        clearTimeout(freeNotifyTimer);
+        freeNotifyTimer = null;
+      }
+
+      const { error } = await db.from('members').upsert({
+        room_id: currentRoom,
+        name: myName,
+        status: newStatus,
+        memo: memo,
+        color: myColor,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'room_id,name' });
+
+      if (error) return alert('更新に失敗しました: ' + error.message);
+
+      if (newStatus === 'free' && !wasFree) {
+        freeNotifyTimer = setTimeout(() => {
+          sendPushApi({ type: 'free', room_id: currentRoom, from: myName, memo: memo });
+          freeNotifyTimer = null;
+        }, 5000);
+      }
+    }
+
+    async function deleteMember(targetName) {
+      if (!targetName || targetName !== myName) return showToast('自分のデータ以外は削除できません');
+      if (!confirm(`「${targetName}」をこの部屋から削除しますか？`)) return;
+      const { error } = await db.from('members').delete().eq('room_id', currentRoom).eq('name', targetName);
+      if (error) alert('削除に失敗しました: ' + error.message);
+      else { showToast(`🗑️ ${targetName} を削除しました`); fetchMembers(); }
+    }
+
+    // ==========================================
+    // グループチャット
+    // ==========================================
+    async function fetchGroups() {
+      if (!currentRoom) return;
+      const { data, error } = await db.from('chat_groups').select('*').eq('room_id', currentRoom).order('created_at', { ascending: false });
+      if (error) return console.error(error);
+
+      myGroupsData = data.filter(g => Array.isArray(g.members) && g.members.includes(myName));
+      const listEl = document.getElementById('group-list');
+      listEl.innerHTML = '';
+      if (myGroupsData.length === 0) {
+        listEl.innerHTML = '<div style="font-size:0.82rem; color:#64748b;">まだ参加中のグループはありません</div>';
+        return;
+      }
+
+      myGroupsData.forEach(g => {
+        const item = document.createElement('div');
+        item.className = 'group-item';
+        item.onclick = () => openChatModal(g.id);
+        item.innerHTML = `
+          <div>
+            <div class="group-item-name">${escapeHtml(g.name)}</div>
+            <div class="group-item-members">👥 ${g.members.map(escapeHtml).join('・')}</div>
+          </div>
+          <span style="font-size:1.2rem;">💬</span>
+        `;
+        listEl.appendChild(item);
+      });
+
+      if (activeGroupId) {
+        const current = myGroupsData.find(g => g.id === activeGroupId);
+        if (current) updateChatHeader(current);
+        else closeChatModal();
+      }
+    }
+
+    let pendingGroupStatus = '';
+    let pendingGroupMembers = [];
+
+    function openCreateGroupModal() {
+      if (!myName) return openRoomModal(false);
+      const me = allMembersData.find(m => m.name === myName);
+      if (!me) return showToast('先に自分のステータスを押してください！');
+
+      const myStatus = getEffectiveStatus(me);
+      const sameStatusMembers = allMembersData.filter(m => getEffectiveStatus(m) === myStatus).map(m => m.name);
+      pendingGroupStatus = myStatus;
+      pendingGroupMembers = Array.from(new Set([myName, ...sameStatusMembers]));
+
+      document.getElementById('create-group-desc').textContent =
+        `現在の状況（${STATUS_LABEL[myStatus]}）のメンバー ${pendingGroupMembers.length}人（${pendingGroupMembers.join('・')}）でグループを作ります。※後からメンバー追加できます`;
+      document.getElementById('new-group-name').value = `${STATUS_LABEL[myStatus]}グループ`;
+      document.getElementById('create-group-modal').classList.add('open');
+    }
+    function closeCreateGroupModal() { document.getElementById('create-group-modal').classList.remove('open'); }
+
+    async function submitCreateGroup() {
+      const name = document.getElementById('new-group-name').value.trim() || `${STATUS_LABEL[pendingGroupStatus]}グループ`;
+      const { data, error } = await db.from('chat_groups').insert({
+        room_id: currentRoom, name, status: pendingGroupStatus, members: pendingGroupMembers, created_by: myName
+      }).select().single();
+      if (error) return alert('グループ作成に失敗しました: ' + error.message);
+
+      closeCreateGroupModal();
+      showToast('✨ グループを作成しました！');
+      await fetchGroups();
+      openChatModal(data.id);
+    }
+
+    async function openChatModal(groupId) {
+      activeGroupId = groupId;
+      const group = myGroupsData.find(g => g.id === groupId);
+      if (!group) return;
+      updateChatHeader(group);
+      document.getElementById('add-member-panel').style.display = 'none';
+      document.getElementById('chat-modal').classList.add('open');
+      await fetchMessages(groupId);
+    }
+    function updateChatHeader(group) {
+      document.getElementById('chat-group-title').textContent = `💬 ${group.name}`;
+      document.getElementById('chat-members-text').textContent = `👥 (${group.members.length}) ${group.members.join('・')}`;
+    }
+    function closeChatModal() { activeGroupId = null; document.getElementById('chat-modal').classList.remove('open'); }
+
+    function toggleAddMemberPanel() {
+      const panel = document.getElementById('add-member-panel');
+      if (panel.style.display === 'block') return (panel.style.display = 'none');
+      const group = myGroupsData.find(g => g.id === activeGroupId);
+      if (!group) return;
+
+      const chipsEl = document.getElementById('add-member-chips');
+      chipsEl.innerHTML = '';
+      const candidates = allMembersData.map(m => m.name).filter(name => !group.members.includes(name));
+      if (candidates.length === 0) {
+        chipsEl.innerHTML = '<span style="font-size:0.8rem;color:#64748b;">追加できる未参加メンバーがいません</span>';
+      } else {
+        candidates.forEach(name => {
+          const btn = document.createElement('button');
+          btn.className = 'member-chip';
+          btn.textContent = `＋ ${name}`;
+          btn.onclick = () => addMemberToGroup(group.id, name);
+          chipsEl.appendChild(btn);
+        });
+      }
+      panel.style.display = 'block';
+    }
+
+    async function addMemberToGroup(groupId, newMemberName) {
+      const group = myGroupsData.find(g => g.id === groupId);
+      if (!group) return;
+      const updatedMembers = Array.from(new Set([...group.members, newMemberName]));
+      const { error } = await db.from('chat_groups').update({ members: updatedMembers }).eq('id', groupId);
+      if (error) return alert('メンバー追加に失敗しました: ' + error.message);
+
+      await db.from('chat_messages').insert({
+        group_id: groupId, sender: 'システム', content: `✨ ${myName} が ${newMemberName} をグループに追加しました`
+      });
+      showToast(`➕ ${newMemberName} を追加しました`);
+      document.getElementById('add-member-panel').style.display = 'none';
+      await fetchGroups();
+    }
+
+    async function deleteCurrentGroup() {
+      if (!activeGroupId || !confirm('このグループとメッセージ履歴を削除しますか？')) return;
+      const { error } = await db.from('chat_groups').delete().eq('id', activeGroupId);
+      if (error) alert('削除に失敗しました: ' + error.message);
+      else { closeChatModal(); showToast('🗑️ グループを削除しました'); fetchGroups(); }
+    }
+
+    async function fetchMessages(groupId) {
+      const { data, error } = await db.from('chat_messages').select('*').eq('group_id', groupId).order('created_at', { ascending: true });
+      if (error) return console.error(error);
+
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = '';
+      if (data.length === 0) {
+        box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:0.85rem;margin-top:20px;">メッセージを送ってみよう！</div>';
+        return;
+      }
+
+      data.forEach(msg => {
+        const isMine = msg.sender === myName;
+        const timeStr = new Date(msg.created_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        const row = document.createElement('div');
+        row.className = `msg-row ${isMine ? 'mine' : 'other'}`;
+        row.innerHTML = `
+          ${!isMine ? `<div class="msg-sender">${escapeHtml(msg.sender)}</div>` : ''}
+          <div class="msg-bubble">${escapeHtml(msg.content)}</div>
+          <div class="msg-time">${timeStr}</div>
+        `;
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMessage() {
+      if (!activeGroupId) return;
+      const input = document.getElementById('chat-msg-input');
+      const content = input.value.trim();
+      if (!content) return;
+
+      const group = myGroupsData.find(g => g.id === activeGroupId);
+      input.value = '';
+      const { error } = await db.from('chat_messages').insert({
+        group_id: activeGroupId, sender: myName || '名無し', content
+      });
+      if (error) return alert('送信に失敗しました: ' + error.message);
+
+      if (group) {
+        sendPushApi({
+          type: 'message', room_id: currentRoom, from: myName,
+          groupName: group.name, members: group.members, message: content
+        });
+      }
+    }
+
+    // ==========================================
+    // 凸る機能
+    // ==========================================
+    function renderEmojiPicker() {
+      const row = document.getElementById('emoji-picker-row');
+      row.innerHTML = '';
+      TOTSU_EMOJIS.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-pick' + (emoji === selectedTotsuEmoji ? ' selected' : '');
+        btn.textContent = emoji;
+        btn.onclick = () => {
+          selectedTotsuEmoji = emoji;
+          document.querySelectorAll('.emoji-pick').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        };
+        row.appendChild(btn);
+      });
+    }
+
+    function openTotsuModal(targetName) {
+      if (!myName) return openRoomModal(false);
+      currentTotsuTarget = targetName;
+      document.getElementById('totsu-modal-target').textContent = `⚡ ${targetName} に凸る`;
+      document.getElementById('totsu-msg-input').value = '';
+      clearSelectedImage();
+      document.getElementById('totsu-modal').classList.add('open');
+    }
+    function closeTotsuModal() { document.getElementById('totsu-modal').classList.remove('open'); }
+
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX_SIZE = 360;
+          let width = img.width, height = img.height;
+          if (width > height && width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+          else if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          selectedImageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          const preview = document.getElementById('totsu-preview');
+          preview.src = selectedImageDataUrl;
+          preview.style.display = 'block';
+          document.getElementById('clear-img-btn').style.display = 'inline-flex';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSelectedImage() {
+      selectedImageDataUrl = '';
+      document.getElementById('totsu-image-input').value = '';
+      document.getElementById('totsu-preview').style.display = 'none';
+      document.getElementById('clear-img-btn').style.display = 'none';
+    }
+
+    async function submitTotsu() {
+      const msg = document.getElementById('totsu-msg-input').value.trim() || 'ヒマだろ？出てこい！';
+      await channel.send({
+        type: 'broadcast', event: 'totsu',
+        payload: { from: myName, to: currentTotsuTarget, emoji: selectedTotsuEmoji, message: msg, image: selectedImageDataUrl }
+      });
+      sendPushApi({
+        type: 'totsu', room_id: currentRoom, from: myName, to: currentTotsuTarget,
+        emoji: selectedTotsuEmoji, message: msg
+      });
+      closeTotsuModal();
+      showToast(`🚀 ${currentTotsuTarget} に凸りました！`);
+    }
+
+    function showTotsuOverlay(payload) {
+      document.body.classList.remove('screen-shake');
+      void document.body.offsetWidth;
+      document.body.classList.add('screen-shake');
+      document.getElementById('overlay-emoji').textContent = payload.emoji || '⚡';
+      document.getElementById('overlay-names').textContent = `${payload.from} ➔ ${payload.to}`;
+      document.getElementById('overlay-msg').textContent = payload.message || '';
+      const imgEl = document.getElementById('overlay-img');
+      if (payload.image) { imgEl.src = payload.image; imgEl.style.display = 'block'; }
+      else { imgEl.style.display = 'none'; }
+      document.getElementById('totsu-overlay').classList.add('show');
+      if (overlayTimer) clearTimeout(overlayTimer);
+      overlayTimer = setTimeout(() => closeOverlay(), 6500);
+    }
+    function closeOverlay() { document.getElementById('totsu-overlay').classList.remove('show'); }
+
+    // リアルタイム同期
+    function subscribeRealtime() {
+      if (channel) db.removeChannel(channel);
+      channel = db.channel(`hima-room-${currentRoom}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => fetchMembers())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, () => fetchGroups())
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => {
+          if (activeGroupId && payload.new.group_id === activeGroupId) fetchMessages(activeGroupId);
+        })
+        .on('broadcast', { event: 'totsu' }, ({ payload }) => { if (payload.to === myName) showTotsuOverlay(payload); })
+        .on('broadcast', { event: 'gacha' }, ({ payload }) => playGachaAnimation(payload.result, payload.by))
+        .subscribe();
+    }
+
+    async function spinGacha() {
+      const finalPick = GACHA_ITEMS[Math.floor(Math.random() * GACHA_ITEMS.length)];
+      const spinner = myName || '誰か';
+      playGachaAnimation(finalPick, spinner);
+      await channel.send({ type: 'broadcast', event: 'gacha', payload: { result: finalPick, by: spinner } });
+    }
+
+    function playGachaAnimation(finalPick, spinner) {
+      if (gachaTimer) clearInterval(gachaTimer);
+      const resEl = document.getElementById('gacha-result');
+      const shareEl = document.getElementById('share-actions');
+      shareEl.style.display = 'none';
+      let count = 0;
+      gachaTimer = setInterval(() => {
+        resEl.textContent = GACHA_ITEMS[Math.floor(Math.random() * GACHA_ITEMS.length)];
+        count++;
+        if (count > 12) {
+          clearInterval(gachaTimer);
+          lastGachaResult = finalPick;
+          resEl.textContent = `🎉 決定：${finalPick} 🎉（${spinner}が回した）`;
+          shareEl.style.display = 'flex';
         }
-
-        async function init() {
-            renderMetallicStars();
-            renderEmojiPicker();
-            document.getElementById('my-color-picker').value = myColor;
-
-            const params = new URLSearchParams(window.location.search);
-            const urlRoom = params.get('room');
-            const savedRoom = localStorage.getItem('hima_room_id') || '';
-            currentRoom = (urlRoom || savedRoom).trim();
-
-            if (!currentRoom || !myName) openRoomModal(false);
-            else await startRoomSession();
-        }
-
-        function openRoomModal(canClose) {
-            document.getElementById('room-pass-input').value = currentRoom;
-            document.getElementById('room-name-input').value = myName;
-            document.getElementById('room-modal-close').style.display = canClose ? 'inline-flex' : 'none';
-            document.getElementById('room-modal').classList.add('open');
-        }
-        function closeRoomModal() { document.getElementById('room-modal').classList.remove('open'); }
-
-        async function enterRoom() {
-            const pass = document.getElementById('room-pass-input').value.trim();
-            const name = document.getElementById('room-name-input').value.trim();
-            if (!pass) return showToast('合言葉（パスワード）を入力してください');
-            if (!name) return showToast('自分の名前を入力してください');
-
-            currentRoom = pass;
-            myName = name;
-            localStorage.setItem('hima_room_id', currentRoom);
-            localStorage.setItem('hima_my_name', myName);
-            history.replaceState(null, '', `${location.pathname}?room=${encodeURIComponent(currentRoom)}`);
-
-            closeRoomModal();
-            closeChatModal();
-            await startRoomSession();
-            showToast(`🔑 「${currentRoom}」に入室しました！`);
-        }
-
-        async function startRoomSession() {
-            document.getElementById('current-room-label').textContent = currentRoom;
-            updateBadge();
-            await fetchMembers();
-            await fetchGroups();
-            subscribeRealtime();
-            syncExistingSubscription();
-        }
-
-        // ==========================================
-        // PWA・プッシュ通知設定＆手順ガイド
-        // ==========================================
-        function urlBase64ToUint8Array(base64String) {
-            const padding = '='.repeat((4 - base64String.length % 4) % 4);
-            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-            const rawData = window.atob(base64);
-            return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
-        }
-
-        async function openNotifyModal() {
-            const guideEl = document.getElementById('notify-guide-box');
-            const enableBtn = document.getElementById('enable-push-btn');
-            const togglesEl = document.getElementById('notify-toggles');
-
-            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-            const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
-
-            if (isIOS && !isStandalone) {
-                guideEl.innerHTML = `
-              <strong>📱 iPhoneで通知を受け取る手順</strong><br>
-              1. Safari画面下の<strong>共有ボタン（□↑）</strong>をタップ<br>
-              2. <strong>「ホーム画面に追加」</strong>をタップ<br>
-              3. ホーム画面にできた<strong>「今ヒマ？」アイコン</strong>から開き直し、もう一度この 🔔 ボタンを押して通知をオンにしてください。
-            `;
-                enableBtn.style.display = 'none';
-                togglesEl.style.display = 'none';
-            } else if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-                guideEl.innerHTML = 'お使いのブラウザはプッシュ通知に対応していません（Chrome / Edge / Safari最新版をご利用ください）。';
-                enableBtn.style.display = 'none';
-                togglesEl.style.display = 'none';
-            } else {
-                guideEl.innerHTML = `
-              <strong>🔔 通知をオンにする方法</strong><br>
-              下のボタンを押してブラウザの通知許可を<strong>「許可」</strong>にすると、アプリを閉じていてもスマホやPCに通知が届きます。
-            `;
-                enableBtn.style.display = 'block';
-
-                const reg = swRegistration || await navigator.serviceWorker.ready;
-                const sub = await reg.pushManager.getSubscription();
-                if (sub && Notification.permission === 'granted') {
-                    currentEndpoint = sub.endpoint;
-                    enableBtn.textContent = '✅ この端末の通知はオンです（再同期）';
-                    togglesEl.style.display = 'flex';
-                    await loadNotifyPrefs(sub.endpoint);
-                } else {
-                    enableBtn.textContent = '🔔 この端末で通知をオンにする';
-                    togglesEl.style.display = 'none';
-                }
-            }
-
-            document.getElementById('notify-modal').classList.add('open');
-        }
-
-        function closeNotifyModal() { document.getElementById('notify-modal').classList.remove('open'); }
-
-        async function enablePushNotifications() {
-            if (!currentRoom || !myName) return showToast('先に入室してください');
-            try {
-                const perm = await Notification.requestPermission();
-                if (perm !== 'granted') {
-                    return showToast('通知がブロックされています。端末の設定から許可してください');
-                }
-                const reg = swRegistration || await navigator.serviceWorker.ready;
-                let sub = await reg.pushManager.getSubscription();
-                if (!sub) {
-                    sub = await reg.pushManager.subscribe({
-                        userVisibleOnly: true,
-                        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-                    });
-                }
-                currentEndpoint = sub.endpoint;
-
-                const { error } = await db.from('push_subscriptions').upsert({
-                    room_id: currentRoom,
-                    user_name: myName,
-                    endpoint: sub.endpoint,
-                    subscription: sub.toJSON(),
-                    notify_totsu: document.getElementById('toggle-totsu').checked,
-                    notify_free: document.getElementById('toggle-free').checked,
-                    notify_message: document.getElementById('toggle-message').checked,
-                    updated_at: new Date().toISOString()
-                }, { onConflict: 'endpoint' });
-
-                if (error) throw error;
-                document.getElementById('enable-push-btn').textContent = '✅ この端末の通知はオンです（再同期）';
-                document.getElementById('notify-toggles').style.display = 'flex';
-                showToast('🔔 プッシュ通知をオンにしました！');
-            } catch (err) {
-                alert('通知の登録に失敗しました: ' + err.message);
-            }
-        }
-
-        async function syncExistingSubscription() {
-            if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return;
-            try {
-                const reg = swRegistration || await navigator.serviceWorker.ready;
-                const sub = await reg.pushManager.getSubscription();
-                if (sub && currentRoom && myName) {
-                    currentEndpoint = sub.endpoint;
-                    await db.from('push_subscriptions')
-                        .update({ room_id: currentRoom, user_name: myName, updated_at: new Date().toISOString() })
-                        .eq('endpoint', sub.endpoint);
-                }
-            } catch (e) { }
-        }
-
-        async function loadNotifyPrefs(endpoint) {
-            const { data } = await db.from('push_subscriptions').select('*').eq('endpoint', endpoint).single();
-            if (data) {
-                document.getElementById('toggle-totsu').checked = data.notify_totsu;
-                document.getElementById('toggle-free').checked = data.notify_free;
-                document.getElementById('toggle-message').checked = data.notify_message;
-            }
-        }
-
-        async function saveNotifyPrefs() {
-            if (!currentEndpoint) return;
-            const { error } = await db.from('push_subscriptions').update({
-                notify_totsu: document.getElementById('toggle-totsu').checked,
-                notify_free: document.getElementById('toggle-free').checked,
-                notify_message: document.getElementById('toggle-message').checked,
-                updated_at: new Date().toISOString()
-            }).eq('endpoint', currentEndpoint);
-            if (!error) showToast('🔔 通知設定を保存しました');
-        }
-
-        async function sendPushApi(body) {
-            try {
-                await fetch('/api/send-push', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-            } catch (e) { console.error('Push API error:', e); }
-        }
-
-        // ==========================================
-        // ルーム共有・メンバー管理
-        // ==========================================
-        async function shareRoomLink() {
-            const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
-            const text = `✨「今ヒマ？ボード」に招待！\n🔑 合言葉：${currentRoom}\n${inviteUrl}`;
-            try {
-                await navigator.clipboard.writeText(text);
-                showToast('🔗 合言葉と招待URLをコピーしました！');
-            } catch {
-                prompt('以下をコピーして友達に送ってください', text);
-            }
-        }
-
-        function changeName() {
-            const input = prompt('表示する自分の名前を入力してください（例：たろう）', myName);
-            if (input && input.trim()) {
-                myName = input.trim();
-                localStorage.setItem('hima_my_name', myName);
-                updateBadge();
-                fetchMembers();
-                fetchGroups();
-                syncExistingSubscription();
-            }
-        }
-
-        function updateBadge() { document.getElementById('my-name-badge').textContent = myName ? `👤 ${myName}` : '👤 名前設定'; }
-
-        async function setMyColor(color) {
-            myColor = color;
-            localStorage.setItem('hima_my_color', color);
-            document.getElementById('my-color-picker').value = color;
-            if (!myName || !currentRoom) return;
-            const { error } = await db.from('members').update({ color: myColor }).eq('room_id', currentRoom).eq('name', myName);
-            if (!error) showToast('🎨 バーの色を変更しました');
-        }
-
-        function getEffectiveStatus(member) {
-            const THREE_HOURS = 3 * 60 * 60 * 1000;
-            return (Date.now() - new Date(member.updated_at).getTime() > THREE_HOURS) ? 'offline' : member.status;
-        }
-
-        async function fetchMembers() {
-            if (!currentRoom) return;
-            const { data, error } = await db.from('members').select('*').eq('room_id', currentRoom).order('updated_at', { ascending: false });
-            if (error) return console.error(error);
-
-            allMembersData = data;
-            const listEl = document.getElementById('member-list');
-            listEl.innerHTML = '';
-            if (data.length === 0) {
-                listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;">この部屋にはまだ誰もいません。上の絵文字ボタンを押してみよう！</div>';
-            }
-
-            currentFreeMembers = [];
-            data.forEach(m => {
-                const status = getEffectiveStatus(m);
-                if (status === 'free') currentFreeMembers.push(m.name);
-
-                const timeStr = new Date(m.updated_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-                const card = document.createElement('div');
-                card.className = `card status-${status}`;
-                card.style.setProperty('--user-color', m.color || '#10b981');
-
-                const infoDiv = document.createElement('div');
-                infoDiv.className = 'card-info';
-                infoDiv.innerHTML = `
-              <div class="card-name"><span>${escapeHtml(m.name)}</span><span style="font-size:0.8rem; font-weight:normal;">${STATUS_LABEL[status]}</span></div>
-              ${m.memo ? `<div class="card-memo">💬 ${escapeHtml(m.memo)}</div>` : ''}
-              <div class="card-time">更新: ${timeStr}</div>
-            `;
-
-                const actionsDiv = document.createElement('div');
-                actionsDiv.className = 'card-actions';
-                if (m.name !== myName) {
-                    const totsuBtn = document.createElement('button');
-                    totsuBtn.className = 'icon-btn totsu-icon-btn';
-                    totsuBtn.textContent = '⚡';
-                    totsuBtn.title = `${m.name} に凸る`;
-                    totsuBtn.addEventListener('click', () => openTotsuModal(m.name));
-                    actionsDiv.appendChild(totsuBtn);
-                } else {
-                    const delBtn = document.createElement('button');
-                    delBtn.className = 'icon-btn delete-icon-btn';
-                    delBtn.textContent = '🗑️';
-                    delBtn.title = '自分のデータを削除';
-                    delBtn.addEventListener('click', () => deleteMember(m.name));
-                    actionsDiv.appendChild(delBtn);
-                }
-
-                card.appendChild(infoDiv);
-                card.appendChild(actionsDiv);
-                listEl.appendChild(card);
-            });
-
-            const banner = document.getElementById('match-banner');
-            if (currentFreeMembers.length >= 2) {
-                banner.style.display = 'block';
-                document.getElementById('match-members').textContent = `メンバー：${currentFreeMembers.join('・')}`;
-            } else {
-                banner.style.display = 'none';
-            }
-        }
-
-        // ステータス更新（ヒマ押下時は裏で5秒待ってから通知）
-        async function updateStatus(newStatus) {
-            if (!currentRoom || !myName) return openRoomModal(false);
-
-            const me = allMembersData.find(m => m.name === myName);
-            const wasFree = me && getEffectiveStatus(me) === 'free';
-            const memo = document.getElementById('memo-input').value.trim();
-
-            if (freeNotifyTimer) {
-                clearTimeout(freeNotifyTimer);
-                freeNotifyTimer = null;
-            }
-
-            const { error } = await db.from('members').upsert({
-                room_id: currentRoom,
-                name: myName,
-                status: newStatus,
-                memo: memo,
-                color: myColor,
-                updated_at: new Date().toISOString()
-            }, { onConflict: 'room_id,name' });
-
-            if (error) return alert('更新に失敗しました: ' + error.message);
-
-            // 「ヒマ以外 → ヒマ」になったときだけ、裏で5秒後にプッシュ通知を送信
-            if (newStatus === 'free' && !wasFree) {
-                freeNotifyTimer = setTimeout(() => {
-                    sendPushApi({ type: 'free', room_id: currentRoom, from: myName, memo: memo });
-                    freeNotifyTimer = null;
-                }, 5000);
-            }
-        }
-
-        async function deleteMember(targetName) {
-            if (!targetName || targetName !== myName) return showToast('自分のデータ以外は削除できません');
-            if (!confirm(`「${targetName}」をこの部屋から削除しますか？`)) return;
-            const { error } = await db.from('members').delete().eq('room_id', currentRoom).eq('name', targetName);
-            if (error) alert('削除に失敗しました: ' + error.message);
-            else { showToast(`🗑️ ${targetName} を削除しました`); fetchMembers(); }
-        }
-
-        // ==========================================
-        // グループチャット
-        // ==========================================
-        async function fetchGroups() {
-            if (!currentRoom) return;
-            const { data, error } = await db.from('chat_groups').select('*').eq('room_id', currentRoom).order('created_at', { ascending: false });
-            if (error) return console.error(error);
-
-            myGroupsData = data.filter(g => Array.isArray(g.members) && g.members.includes(myName));
-            const listEl = document.getElementById('group-list');
-            listEl.innerHTML = '';
-            if (myGroupsData.length === 0) {
-                listEl.innerHTML = '<div style="font-size:0.82rem; color:#64748b;">まだ参加中のグループはありません</div>';
-                return;
-            }
-
-            myGroupsData.forEach(g => {
-                const item = document.createElement('div');
-                item.className = 'group-item';
-                item.onclick = () => openChatModal(g.id);
-                item.innerHTML = `
-              <div>
-                <div class="group-item-name">${escapeHtml(g.name)}</div>
-                <div class="group-item-members">👥 ${g.members.map(escapeHtml).join('・')}</div>
-              </div>
-              <span style="font-size:1.2rem;">💬</span>
-            `;
-                listEl.appendChild(item);
-            });
-
-            if (activeGroupId) {
-                const current = myGroupsData.find(g => g.id === activeGroupId);
-                if (current) updateChatHeader(current);
-                else closeChatModal();
-            }
-        }
-
-        let pendingGroupStatus = '';
-        let pendingGroupMembers = [];
-
-        function openCreateGroupModal() {
-            if (!myName) return openRoomModal(false);
-            const me = allMembersData.find(m => m.name === myName);
-            if (!me) return showToast('先に自分のステータスを押してください！');
-
-            const myStatus = getEffectiveStatus(me);
-            const sameStatusMembers = allMembersData.filter(m => getEffectiveStatus(m) === myStatus).map(m => m.name);
-            pendingGroupStatus = myStatus;
-            pendingGroupMembers = Array.from(new Set([myName, ...sameStatusMembers]));
-
-            document.getElementById('create-group-desc').textContent =
-                `現在の状況（${STATUS_LABEL[myStatus]}）のメンバー ${pendingGroupMembers.length}人（${pendingGroupMembers.join('・')}）でグループを作ります。※後からメンバー追加できます`;
-            document.getElementById('new-group-name').value = `${STATUS_LABEL[myStatus]}グループ`;
-            document.getElementById('create-group-modal').classList.add('open');
-        }
-        function closeCreateGroupModal() { document.getElementById('create-group-modal').classList.remove('open'); }
-
-        async function submitCreateGroup() {
-            const name = document.getElementById('new-group-name').value.trim() || `${STATUS_LABEL[pendingGroupStatus]}グループ`;
-            const { data, error } = await db.from('chat_groups').insert({
-                room_id: currentRoom, name, status: pendingGroupStatus, members: pendingGroupMembers, created_by: myName
-            }).select().single();
-            if (error) return alert('グループ作成に失敗しました: ' + error.message);
-
-            closeCreateGroupModal();
-            showToast('✨ グループを作成しました');
-            await fetchGroups();
-            openChatModal(data.id);
-        }
-
-        async function openChatModal(groupId) {
-            activeGroupId = groupId;
-            const group = myGroupsData.find(g => g.id === groupId);
-            if (!group) return;
-            updateChatHeader(group);
-            document.getElementById('add-member-panel').style.display = 'none';
-            document.getElementById('chat-modal').classList.add('open');
-            await fetchMessages(groupId);
-        }
-        function updateChatHeader(group) {
-            document.getElementById('chat-group-title').textContent = `💬 ${group.name}`;
-            document.getElementById('chat-members-text').textContent = `👥 (${group.members.length}) ${group.members.join('・')}`;
-        }
-        function closeChatModal() { activeGroupId = null; document.getElementById('chat-modal').classList.remove('open'); }
-
-        function toggleAddMemberPanel() {
-            const panel = document.getElementById('add-member-panel');
-            if (panel.style.display === 'block') return (panel.style.display = 'none');
-            const group = myGroupsData.find(g => g.id === activeGroupId);
-            if (!group) return;
-
-            const chipsEl = document.getElementById('add-member-chips');
-            chipsEl.innerHTML = '';
-            const candidates = allMembersData.map(m => m.name).filter(name => !group.members.includes(name));
-            if (candidates.length === 0) {
-                chipsEl.innerHTML = '<span style="font-size:0.8rem;color:#64748b;">追加できる未参加メンバーがいません</span>';
-            } else {
-                candidates.forEach(name => {
-                    const btn = document.createElement('button');
-                    btn.className = 'member-chip';
-                    btn.textContent = `＋ ${name}`;
-                    btn.onclick = () => addMemberToGroup(group.id, name);
-                    chipsEl.appendChild(btn);
-                });
-            }
-            panel.style.display = 'block';
-        }
-
-        async function addMemberToGroup(groupId, newMemberName) {
-            const group = myGroupsData.find(g => g.id === groupId);
-            if (!group) return;
-            const updatedMembers = Array.from(new Set([...group.members, newMemberName]));
-            const { error } = await db.from('chat_groups').update({ members: updatedMembers }).eq('id', groupId);
-            if (error) return alert('メンバー追加に失敗しました: ' + error.message);
-
-            await db.from('chat_messages').insert({
-                group_id: groupId, sender: 'システム', content: `✨ ${myName} が ${newMemberName} をグループに追加しました`
-            });
-            showToast(`➕ ${newMemberName} を追加しました`);
-            document.getElementById('add-member-panel').style.display = 'none';
-            await fetchGroups();
-        }
-
-        async function deleteCurrentGroup() {
-            if (!activeGroupId || !confirm('このグループとメッセージ履歴を削除しますか？')) return;
-            const { error } = await db.from('chat_groups').delete().eq('id', activeGroupId);
-            if (error) alert('削除に失敗しました: ' + error.message);
-            else { closeChatModal(); showToast('🗑️ グループを削除しました'); fetchGroups(); }
-        }
-
-        async function fetchMessages(groupId) {
-            const { data, error } = await db.from('chat_messages').select('*').eq('group_id', groupId).order('created_at', { ascending: true });
-            if (error) return console.error(error);
-
-            const box = document.getElementById('chat-messages');
-            box.innerHTML = '';
-            if (data.length === 0) {
-                box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:0.85rem;margin-top:20px;">メッセージを送ってみよう！</div>';
-                return;
-            }
-
-            data.forEach(msg => {
-                const isMine = msg.sender === myName;
-                const timeStr = new Date(msg.created_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-                const row = document.createElement('div');
-                row.className = `msg-row ${isMine ? 'mine' : 'other'}`;
-                row.innerHTML = `
-              ${!isMine ? `<div class="msg-sender">${escapeHtml(msg.sender)}</div>` : ''}
-              <div class="msg-bubble">${escapeHtml(msg.content)}</div>
-              <div class="msg-time">${timeStr}</div>
-            `;
-                box.appendChild(row);
-            });
-            box.scrollTop = box.scrollHeight;
-        }
-
-        async function sendChatMessage() {
-            if (!activeGroupId) return;
-            const input = document.getElementById('chat-msg-input');
-            const content = input.value.trim();
-            if (!content) return;
-
-            const group = myGroupsData.find(g => g.id === activeGroupId);
-            input.value = '';
-            const { error } = await db.from('chat_messages').insert({
-                group_id: activeGroupId, sender: myName || '名無し', content
-            });
-            if (error) return alert('送信に失敗しました: ' + error.message);
-
-            if (group) {
-                sendPushApi({
-                    type: 'message', room_id: currentRoom, from: myName,
-                    groupName: group.name, members: group.members, message: content
-                });
-            }
-        }
-
-        // ==========================================
-        // 凸る機能
-        // ==========================================
-        function renderEmojiPicker() {
-            const row = document.getElementById('emoji-picker-row');
-            row.innerHTML = '';
-            TOTSU_EMOJIS.forEach(emoji => {
-                const btn = document.createElement('button');
-                btn.className = 'emoji-pick' + (emoji === selectedTotsuEmoji ? ' selected' : '');
-                btn.textContent = emoji;
-                btn.onclick = () => {
-                    selectedTotsuEmoji = emoji;
-                    document.querySelectorAll('.emoji-pick').forEach(b => b.classList.remove('selected'));
-                    btn.classList.add('selected');
-                };
-                row.appendChild(btn);
-            });
-        }
-
-        function openTotsuModal(targetName) {
-            if (!myName) return openRoomModal(false);
-            currentTotsuTarget = targetName;
-            document.getElementById('totsu-modal-target').textContent = `⚡ ${targetName} に凸る`;
-            document.getElementById('totsu-msg-input').value = '';
-            clearSelectedImage();
-            document.getElementById('totsu-modal').classList.add('open');
-        }
-        function closeTotsuModal() { document.getElementById('totsu-modal').classList.remove('open'); }
-
-        function handleImageSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    const MAX_SIZE = 360;
-                    let width = img.width, height = img.height;
-                    if (width > height && width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
-                    else if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = width; canvas.height = height;
-                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-                    selectedImageDataUrl = canvas.toDataURL('image/jpeg', 0.65);
-                    const preview = document.getElementById('totsu-preview');
-                    preview.src = selectedImageDataUrl;
-                    preview.style.display = 'block';
-                    document.getElementById('clear-img-btn').style.display = 'inline-flex';
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function clearSelectedImage() {
-            selectedImageDataUrl = '';
-            document.getElementById('totsu-image-input').value = '';
-            document.getElementById('totsu-preview').style.display = 'none';
-            document.getElementById('clear-img-btn').style.display = 'none';
-        }
-
-        async function submitTotsu() {
-            const msg = document.getElementById('totsu-msg-input').value.trim() || 'ヒマだろ？出てこい！';
-            await channel.send({
-                type: 'broadcast', event: 'totsu',
-                payload: { from: myName, to: currentTotsuTarget, emoji: selectedTotsuEmoji, message: msg, image: selectedImageDataUrl }
-            });
-            sendPushApi({
-                type: 'totsu', room_id: currentRoom, from: myName, to: currentTotsuTarget,
-                emoji: selectedTotsuEmoji, message: msg
-            });
-            closeTotsuModal();
-            showToast(`🚀 ${currentTotsuTarget} に凸りました`);
-        }
-
-        function showTotsuOverlay(payload) {
-            document.body.classList.remove('screen-shake');
-            void document.body.offsetWidth;
-            document.body.classList.add('screen-shake');
-            document.getElementById('overlay-emoji').textContent = payload.emoji || '⚡';
-            document.getElementById('overlay-names').textContent = `${payload.from} ➔ ${payload.to}`;
-            document.getElementById('overlay-msg').textContent = payload.message || '';
-            const imgEl = document.getElementById('overlay-img');
-            if (payload.image) { imgEl.src = payload.image; imgEl.style.display = 'block'; }
-            else { imgEl.style.display = 'none'; }
-            document.getElementById('totsu-overlay').classList.add('show');
-            if (overlayTimer) clearTimeout(overlayTimer);
-            overlayTimer = setTimeout(() => closeOverlay(), 6500);
-        }
-        function closeOverlay() { document.getElementById('totsu-overlay').classList.remove('show'); }
-
-        // リアルタイム同期
-        function subscribeRealtime() {
-            if (channel) db.removeChannel(channel);
-            channel = db.channel(`hima-room-${currentRoom}`)
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => fetchMembers())
-                .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, () => fetchGroups())
-                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (payload) => {
-                    if (activeGroupId && payload.new.group_id === activeGroupId) fetchMessages(activeGroupId);
-                })
-                .on('broadcast', { event: 'totsu' }, ({ payload }) => { if (payload.to === myName) showTotsuOverlay(payload); })
-                .on('broadcast', { event: 'gacha' }, ({ payload }) => playGachaAnimation(payload.result, payload.by))
-                .subscribe();
-        }
-
-        async function spinGacha() {
-            const finalPick = GACHA_ITEMS[Math.floor(Math.random() * GACHA_ITEMS.length)];
-            const spinner = myName || '誰か';
-            playGachaAnimation(finalPick, spinner);
-            await channel.send({ type: 'broadcast', event: 'gacha', payload: { result: finalPick, by: spinner } });
-        }
-
-        function playGachaAnimation(finalPick, spinner) {
-            if (gachaTimer) clearInterval(gachaTimer);
-            const resEl = document.getElementById('gacha-result');
-            const shareEl = document.getElementById('share-actions');
-            shareEl.style.display = 'none';
-            let count = 0;
-            gachaTimer = setInterval(() => {
-                resEl.textContent = GACHA_ITEMS[Math.floor(Math.random() * GACHA_ITEMS.length)];
-                count++;
-                if (count > 12) {
-                    clearInterval(gachaTimer);
-                    lastGachaResult = finalPick;
-                    resEl.textContent = `🎉 決定：${finalPick} 🎉（${spinner}が回した）`;
-                    shareEl.style.display = 'flex';
-                }
-            }, 70);
-        }
-
-        function buildShareText() {
-            const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
-            return `🔥 暇人マッチング成立（部屋：${currentRoom}）\nメンバー：${currentFreeMembers.join('・')}\n🎲 ルーレット結果：${lastGachaResult}\n${inviteUrl}`;
-        }
-        async function copyMatchResult() {
-            try { await navigator.clipboard.writeText(buildShareText()); showToast('📋 結果をコピーしました'); }
-            catch { prompt('以下をコピーして共有してください', buildShareText()); }
-        }
-        function shareToLine() { window.open(`https://line.me/R/msg/text/?${encodeURIComponent(buildShareText())}`, '_blank'); }
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg; toast.style.display = 'block';
-            setTimeout(() => { toast.style.display = 'none'; }, 3000);
-        }
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-        }
-
-        init();
-    </script>
+      }, 70);
+    }
+
+    function buildShareText() {
+      const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      return `🔥 暇人マッチング成立！（部屋：${currentRoom}）\nメンバー：${currentFreeMembers.join('・')}\n🎲 ルーレット結果：${lastGachaResult}\n${inviteUrl}`;
+    }
+    async function copyMatchResult() {
+      try { await navigator.clipboard.writeText(buildShareText()); showToast('📋 マッチング結果をコピーしました！'); }
+      catch { prompt('以下をコピーして共有してください', buildShareText()); }
+    }
+    function shareToLine() { window.open(`https://line.me/R/msg/text/?${encodeURIComponent(buildShareText())}`, '_blank'); }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg; toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    init();
+  </script>
 </body>
 </html>
