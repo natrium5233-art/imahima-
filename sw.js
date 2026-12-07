@@ -7,10 +7,18 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      data: { url: data.url || '/' },
-      vibrate: [200, 100, 200]
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      // アプリ画面が開かれて見えている状態なら通知を出さない
+      const isAppVisible = windowClients.some(
+        (client) => client.url.includes(self.location.origin) && client.visibilityState === 'visible'
+      );
+      if (isAppVisible) return;
+
+      return self.registration.showNotification(data.title, {
+        body: data.body,
+        data: { url: data.url || '/' },
+        vibrate: [200, 100, 200]
+      });
     })
   );
 });
