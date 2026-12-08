@@ -84,7 +84,7 @@ module.exports = async (req, res) => {
     const { data: subs, error } = await query;
     if (error) throw error;
 
-    const ACTIVE_TIMEOUT_MS = 60 * 1000;
+    const ACTIVE_TIMEOUT_MS = 20 * 1000;
     const targetSubs = (subs || []).filter((sub) => {
       if (!sub.is_active) return true;
       const lastUpdate = new Date(sub.updated_at || 0).getTime();
