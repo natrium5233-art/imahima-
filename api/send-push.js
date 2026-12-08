@@ -12,7 +12,7 @@ const supabase = createClient(
   'sb_publishable_w-_nCX5RTcnV3DHAMJD0rg_7cXSt9uN'
 );
 
-const FREE_COOLDOWN_MS = 30 * 60 * 1000; // ヒマ通知の連打防止（30分）
+const FREE_COOLDOWN_MS = 30 * 60 * 1000;
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -25,11 +25,10 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    let query = supabase
-      .from('push_subscriptions')
-      .select('*')
-      .eq('room_id', room_id)
-    
+    let query = supabase.from('push_subscriptions').select('*').eq('room_id', room_id);
+    let payload = null;
+    const roomUrl = `/?room=${encodeURIComponent(room_id)}`;
+
     if (type === 'totsu') {
       if (!to) return res.status(400).json({ error: 'Missing target' });
       query = query.eq('user_name', to).eq('notify_totsu', true);
@@ -39,7 +38,6 @@ module.exports = async (req, res) => {
         url: roomUrl
       };
     } else if (type === 'free') {
-      // サーバー側でも「現在ヒマか」「30分以内に送っていないか」を確認
       const { data: member } = await supabase
         .from('members')
         .select('status, last_free_notified_at')
@@ -82,17 +80,18 @@ module.exports = async (req, res) => {
     } else {
       return res.status(400).json({ error: 'Invalid type' });
     }
-    
+
     const { data: subs, error } = await query;
     if (error) throw error;
 
-    // 閉じている端末（is_activeがfalse）または、1分以上反応がない端末にだけ送る
     const ACTIVE_TIMEOUT_MS = 60 * 1000;
     const targetSubs = (subs || []).filter((sub) => {
       if (!sub.is_active) return true;
       const lastUpdate = new Date(sub.updated_at || 0).getTime();
       return Date.now() - lastUpdate > ACTIVE_TIMEOUT_MS;
     });
+
+    console.log('Push debug:', { type, room_id, from, to, matched: (subs || []).length, targets: targetSubs.length });
 
     if (targetSubs.length === 0) {
       return res.status(200).json({ sent: 0 });
@@ -103,7 +102,7 @@ module.exports = async (req, res) => {
         try {
           await webpush.sendNotification(sub.subscription, JSON.stringify(payload));
         } catch (err) {
-          // 期限切れ・無効な購読情報を自動掃除
+          console.error('webpush failed:', err.statusCode, err.body || err.message);
           if (err.statusCode === 404 || err.statusCode === 410) {
             await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
           }
@@ -113,6 +112,7 @@ module.exports = async (req, res) => {
     );
 
     const sent = results.filter((r) => r.status === 'fulfilled').length;
+    console.log('Push sent count:', sent);
     return res.status(200).json({ sent });
   } catch (err) {
     console.error('Push error:', err);
