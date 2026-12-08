@@ -839,7 +839,7 @@
     // アプリを開いている間は30秒ごとに生存信号を送る
     setInterval(() => {
       if (document.visibilityState === 'visible') setAppActiveState(true);
-    }, 30000);
+    }, 10000);
     async function loadNotifyPrefs(endpoint) {
       const { data } = await db.from('push_subscriptions').select('*').eq('endpoint', endpoint).single();
       if (data) {
