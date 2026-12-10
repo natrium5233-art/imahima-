@@ -566,6 +566,7 @@
       savedRooms = savedRooms.filter(r => r !== roomId);
       localStorage.setItem('hima_saved_rooms', JSON.stringify(savedRooms));
       renderSavedRoomsList();
+      syncExistingSubscription();
       showToast(`🗑️ 「${roomId}」をリストから削除しました`);
     }
 
@@ -779,6 +780,7 @@
 
         const { error } = await db.from('push_subscriptions').upsert({
           room_id: currentRoom,
+          room_ids: savedRooms,
           user_name: myName,
           endpoint: sub.endpoint,
           subscription: sub.toJSON(),
@@ -806,7 +808,7 @@
         if (sub && currentRoom && myName) {
           currentEndpoint = sub.endpoint;
          await db.from('push_subscriptions')
-            .update({ room_id: currentRoom, user_name: myName, is_active: true, updated_at: new Date().toISOString() })
+            .update({ room_id: currentRoom,room_ids: savedRooms, user_name: myName, is_active: true, updated_at: new Date().toISOString() })
             .eq('endpoint', sub.endpoint);
         }
       } catch (e) {}
