@@ -25,7 +25,12 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    let query = supabase.from('push_subscriptions').select('*').eq('room_id', room_id);
+    // 保存済みリスト(room_ids)にこの部屋が含まれている端末を対象にする
+    let query = supabase
+      .from('push_subscriptions')
+      .select('*')
+      .contains('room_ids', [room_id]);
+
     let payload = null;
     const roomUrl = `/?room=${encodeURIComponent(room_id)}`;
 
@@ -33,7 +38,7 @@ module.exports = async (req, res) => {
       if (!to) return res.status(400).json({ error: 'Missing target' });
       query = query.eq('user_name', to).eq('notify_totsu', true);
       payload = {
-        title: `${emoji || '⚡'} ${from} から凸られました！`,
+        title: `[${room_id}] ${emoji || '⚡'} ${from} から凸られました！`,
         body: message || 'ヒマだろ？出てこい！',
         url: roomUrl
       };
@@ -63,7 +68,7 @@ module.exports = async (req, res) => {
 
       query = query.neq('user_name', from).eq('notify_free', true);
       payload = {
-        title: `🟢 ${from} がヒマになりました！`,
+        title: `[${room_id}] 🟢 ${from} がヒマになりました！`,
         body: memo ? `💬 ${memo}` : '今ヒマ？ボードをチェックしてみよう',
         url: roomUrl
       };
@@ -73,7 +78,7 @@ module.exports = async (req, res) => {
       }
       query = query.in('user_name', members).neq('user_name', from).eq('notify_message', true);
       payload = {
-        title: `💬 ${groupName || 'グループ'}（${from}）`,
+        title: `[${room_id}] 💬 ${groupName || 'グループ'}（${from}）`,
         body: message || '新しいメッセージがあります',
         url: roomUrl
       };
@@ -84,11 +89,14 @@ module.exports = async (req, res) => {
     const { data: subs, error } = await query;
     if (error) throw error;
 
+    // 「今まさにこの部屋を開いている端末」だけ通知をスキップする
     const ACTIVE_TIMEOUT_MS = 20 * 1000;
     const targetSubs = (subs || []).filter((sub) => {
-      if (!sub.is_active) return true;
-      const lastUpdate = new Date(sub.updated_at || 0).getTime();
-      return Date.now() - lastUpdate > ACTIVE_TIMEOUT_MS;
+      const isViewingThisRoom =
+        sub.is_active &&
+        sub.room_id === room_id &&
+        Date.now() - new Date(sub.updated_at || 0).getTime() <= ACTIVE_TIMEOUT_MS;
+      return !isViewingThisRoom;
     });
 
     console.log('Push debug:', { type, room_id, from, to, matched: (subs || []).length, targets: targetSubs.length });
