@@ -1187,6 +1187,49 @@
                 font-weight: bold;
                 color: #fcd34d;
             }
+
+        .ical-url-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .ical-url-row {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 11px;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ical-url-row-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .ical-url-row-top input[type="text"] {
+                flex: 1;
+                padding: 6px 9px;
+                border-radius: 8px;
+                border: 1px solid #334155;
+                background: #0f172a;
+                color: #e2e8f0;
+                font-size: 0.82rem;
+            }
+
+        .ical-url-row input[type="url"] {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #fff;
+            font-size: 0.84rem;
+        }
     </style>
 </head>
 <body>
@@ -1255,22 +1298,26 @@
                 <button class="tab-btn" id="modal-tab-lec" onclick="switchScheduleModalTab('lec')">🎓 講義の終わる時間</button>
             </div>
 
-            <!-- タブA：カレンダー連携（iCal + 手動調整） -->
+            <!-- タブA：カレンダー連携（複数iCal + 手動調整） -->
             <div id="schedule-modal-cal-pane">
                 <details class="guide-details">
-                    <summary>📖 カレンダーURL（iCal）の取得方法を見る</summary>
+                    <summary>📖 カレンダーURL（iCal）の取得方法（シフトボード併用OK）</summary>
                     <div style="margin-top:8px;">
-                        <strong>■ Googleカレンダー</strong><br>
-                        PC版Googleカレンダー → 対象カレンダーの「⋮」→「設定と共有」→ 下の方の<strong>「iCal 形式の非公開 URL」</strong>をコピー<br><br>
+                        <strong>■ Googleカレンダー（シフトボード連携している場合）</strong><br>
+                        PC版Googleカレンダーの左側「マイカレンダー」や「他のカレンダー」から、<br>
+                        ①<strong>自分のメインカレンダー</strong>、②<strong>シフトボード用カレンダー</strong> のそれぞれ「⋮」→「設定と共有」→ 下の方の<strong>「iCal 形式の非公開 URL」</strong>をコピーして両方追加してください。<br><br>
                         <strong>■ iPhone（iCloudカレンダー）</strong><br>
                         カレンダーアプリ → 下部「カレンダー」→ 対象カレンダーの「ⓘ」→「公開カレンダー」をON →「リンクを共有」でURLをコピー<br><br>
-                        <span style="color:#6ee7b7;">🔒 予定のタイトルや詳細は保存されず、「予定がある日付」だけが抽出されます。URL本体もあなたの端末内にのみ保存されます。</span>
+                        <span style="color:#6ee7b7;">🔒 予定のタイトルや詳細は保存されず、「予定がある日付」だけが合算されます。URL本体もあなたの端末内にのみ保存されます。</span>
                     </div>
                 </details>
 
-                <input type="url" id="ical-url-input" class="modal-input" placeholder="https://... または webcal://... (.ics URL)">
+                <div class="ical-url-list" id="ical-url-list"></div>
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <button type="button" class="mini-btn" onclick="addIcalUrlRow()" style="flex:1; padding:8px; background:rgba(56,189,248,0.18); border-color:rgba(56,189,248,0.45);">＋ カレンダーを追加（バイト・遊びなど複数OK）</button>
+                </div>
                 <div style="display:flex; gap:8px; margin-bottom:14px;">
-                    <button class="primary-btn" id="sync-cal-btn" onclick="syncMyCalendar()" style="flex:1;">🔄 カレンダーを同期</button>
+                    <button class="primary-btn" id="sync-cal-btn" onclick="syncMyCalendar()" style="flex:1;">🔄 まとめて同期</button>
                     <button class="mini-btn" onclick="clearMyCalendar()" style="padding:0 12px; background:rgba(239,68,68,0.2); border-color:rgba(239,68,68,0.45);">解除</button>
                 </div>
 
@@ -2301,12 +2348,70 @@
             document.getElementById('schedule-modal-lec-pane').style.display = tab === 'lec' ? 'block' : 'none';
         }
 
+        function loadSavedIcalEntries() {
+            try {
+                const raw = localStorage.getItem('hima_ical_urls');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch { }
+            const legacy = localStorage.getItem('hima_ical_url') || '';
+            if (legacy) return [{ label: 'メイン', url: legacy }];
+            return [
+                { label: 'メイン（遊び等）', url: '' },
+                { label: 'シフトボード（バイト等）', url: '' }
+            ];
+        }
+
+        function renderIcalUrlRows(entries) {
+            const listEl = document.getElementById('ical-url-list');
+            listEl.innerHTML = '';
+            entries.forEach((entry, idx) => {
+                const row = document.createElement('div');
+                row.className = 'ical-url-row';
+                row.innerHTML = `
+                  <div class="ical-url-row-top">
+                    <input type="text" class="ical-label-input" maxlength="20" placeholder="カレンダー名（例：バイト）" value="${escapeHtml(entry.label || '')}">
+                    ${entries.length > 1 ? `<button type="button" class="mini-btn" onclick="removeIcalUrlRow(${idx})" style="background:rgba(239,68,68,0.18); border-color:rgba(239,68,68,0.4);">✖</button>` : ''}
+                  </div>
+                  <input type="url" class="ical-url-input-item" placeholder="https://... または webcal://... (.ics URL)" value="${escapeHtml(entry.url || '')}">
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function collectIcalUrlRows() {
+            const rows = document.querySelectorAll('#ical-url-list .ical-url-row');
+            const entries = [];
+            rows.forEach(row => {
+                const label = row.querySelector('.ical-label-input')?.value.trim() || '';
+                const url = row.querySelector('.ical-url-input-item')?.value.trim() || '';
+                entries.push({ label, url });
+            });
+            return entries;
+        }
+
+        function addIcalUrlRow() {
+            const entries = collectIcalUrlRows();
+            if (entries.length >= 10) return showToast('カレンダーは最大10件まで登録できます');
+            entries.push({ label: `カレンダー${entries.length + 1}`, url: '' });
+            renderIcalUrlRows(entries);
+        }
+
+        function removeIcalUrlRow(idx) {
+            const entries = collectIcalUrlRows();
+            entries.splice(idx, 1);
+            if (entries.length === 0) entries.push({ label: 'メイン', url: '' });
+            renderIcalUrlRows(entries);
+        }
+
         function openScheduleModal(defaultTab = 'cal') {
             if (!currentRoom || !myName) return openRoomModal(false);
             switchScheduleModalTab(defaultTab);
 
-            // カレンダータブの初期化
-            document.getElementById('ical-url-input').value = localStorage.getItem('hima_ical_url') || '';
+            // カレンダータブの初期化（複数URL対応）
+            renderIcalUrlRows(loadSavedIcalEntries());
             const me = allMembersData.find(m => m.name === myName);
             const myBusy = Array.isArray(me?.busy_dates) ? me.busy_dates : [];
             draftBusyDates = new Set(myBusy);
@@ -2405,8 +2510,10 @@
         }
 
         async function syncMyCalendar() {
-            const url = document.getElementById('ical-url-input').value.trim();
-            if (!url) return showToast('iCal URLを入力してください');
+            const entries = collectIcalUrlRows();
+            const validEntries = entries.filter(e => e.url.length > 0);
+            if (validEntries.length === 0) return showToast('iCal URLを1つ以上入力してください');
+
             const btn = document.getElementById('sync-cal-btn');
             const origText = btn.textContent;
             btn.disabled = true;
@@ -2416,12 +2523,13 @@
                 const resp = await fetch('/api/sync-calendar', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url })
+                    body: JSON.stringify({ urls: validEntries.map(e => e.url) })
                 });
                 const data = await resp.json();
                 if (!resp.ok) throw new Error(data.error || '同期に失敗しました');
 
-                localStorage.setItem('hima_ical_url', url);
+                localStorage.setItem('hima_ical_urls', JSON.stringify(entries));
+                localStorage.removeItem('hima_ical_url');
                 const busyDates = Array.isArray(data.busy_dates) ? data.busy_dates : [];
                 await upsertMemberFields({
                     busy_dates: busyDates,
@@ -2431,7 +2539,7 @@
                 draftBusyDates = new Set(busyDates);
                 renderManualCalendarGrid();
                 await fetchMembers();
-                showToast(`📅 同期完了！今後4週間で予定あり ${busyDates.length}日`);
+                showToast(`📅 ${validEntries.length}件のカレンダーを同期！（予定あり ${busyDates.length}日）`);
             } catch (err) {
                 alert('カレンダー同期エラー: ' + err.message);
             } finally {
@@ -2459,7 +2567,8 @@
             if (!confirm('カレンダー連携を解除しますか？（空き日マッチから除外されます）')) return;
             try {
                 localStorage.removeItem('hima_ical_url');
-                document.getElementById('ical-url-input').value = '';
+                localStorage.removeItem('hima_ical_urls');
+                renderIcalUrlRows(loadSavedIcalEntries());
                 await upsertMemberFields({
                     busy_dates: [],
                     calendar_synced_at: null
