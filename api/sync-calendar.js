@@ -289,57 +289,86 @@ function isSafeExternalUrl(rawUrl) {
   }
 }
 
+async function fetchAndParseOneUrl(rawUrl, index, todayStr, endStr) {
+  const url = rawUrl.trim().replace(/^webcal:\/\//i, 'https://');
+  if (!isSafeExternalUrl(url)) {
+    throw new Error(`カレンダー${index + 1}: 有効な外部の http(s) / webcal URL を入力してください`);
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let response;
+  try {
+    response = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'ImahimaCalendarSync/1.0' }
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error(`カレンダー${index + 1}: 取得がタイムアウトしました`);
+    }
+    throw new Error(`カレンダー${index + 1}: ${err.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    throw new Error(`カレンダー${index + 1}: 取得に失敗しました (HTTP ${response.status})`);
+  }
+
+  const icsText = await response.text();
+  if (!icsText.includes('BEGIN:VCALENDAR')) {
+    throw new Error(`カレンダー${index + 1}: iCal (.ics) 形式のURLではありません`);
+  }
+
+  return parseIcsBusyDates(icsText, todayStr, endStr);
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    let { url } = req.body || {};
-    if (!url || typeof url !== 'string') {
-      return res.status(400).json({ error: 'iCal URLを入力してください' });
+    const body = req.body || {};
+    let rawUrls = [];
+    if (Array.isArray(body.urls)) {
+      rawUrls = body.urls.filter((u) => typeof u === 'string' && u.trim().length > 0);
+    } else if (typeof body.url === 'string' && body.url.trim().length > 0) {
+      rawUrls = [body.url];
     }
 
-    url = url.trim().replace(/^webcal:\/\//i, 'https://');
-    if (!isSafeExternalUrl(url)) {
-      return res.status(400).json({ error: '有効な外部の http(s) / webcal URL を入力してください' });
+    if (rawUrls.length === 0) {
+      return res.status(400).json({ error: 'iCal URLを1つ以上入力してください' });
     }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    let response;
-    try {
-      response = await fetch(url, {
-        signal: controller.signal,
-        headers: { 'User-Agent': 'ImahimaCalendarSync/1.0' }
-      });
-    } finally {
-      clearTimeout(timer);
-    }
-
-    if (!response.ok) {
-      return res.status(400).json({ error: `カレンダーの取得に失敗しました (HTTP ${response.status})` });
-    }
-
-    const icsText = await response.text();
-    if (!icsText.includes('BEGIN:VCALENDAR')) {
-      return res.status(400).json({ error: 'iCal (.ics) 形式のカレンダーデータではありません。URLを確認してください。' });
+    if (rawUrls.length > 10) {
+      return res.status(400).json({ error: '登録できるカレンダーは最大10件までです' });
     }
 
     const todayStr = toJstDateStr(Date.now());
     const endStr = addDaysToDateStr(todayStr, RANGE_DAYS - 1);
-    const { busy_dates, event_count } = parseIcsBusyDates(icsText, todayStr, endStr);
+
+    const parsedList = await Promise.all(
+      rawUrls.map((u, idx) => fetchAndParseOneUrl(u, idx, todayStr, endStr))
+    );
+
+    const mergedBusy = new Set();
+    let totalEvents = 0;
+    parsedList.forEach(({ busy_dates, event_count }) => {
+      busy_dates.forEach((d) => mergedBusy.add(d));
+      totalEvents += event_count;
+    });
 
     return res.status(200).json({
-      busy_dates,
+      busy_dates: Array.from(mergedBusy).sort(),
       range_start: todayStr,
       range_end: endStr,
       days: RANGE_DAYS,
-      event_count
+      calendar_count: rawUrls.length,
+      event_count: totalEvents
     });
   } catch (err) {
     console.error('Calendar sync error:', err);
-    const msg = err.name === 'AbortError' ? 'カレンダーの取得がタイムアウトしました' : err.message;
-    return res.status(500).json({ error: msg });
+    return res.status(400).json({ error: err.message });
   }
 };
